@@ -394,7 +394,19 @@ def build():
         last = person.get("lastRace") or {}
         urls.append((f"{SITE}/drivers/{src.stem}", min(when.get((last.get("year"), last.get("round"))) or latest, latest)))
         count += 1
+    # one sitemap per section under an index, so Search Console shows how each part is doing
+    parts = {}
+    for u, day in urls:
+        rest = u[len(SITE) + 1:]
+        part = rest.split("/")[0] if "/" in rest else "pages"
+        parts.setdefault(part, []).append((u, day))
+    (ROOT / "sitemaps").mkdir(exist_ok=True)
+    for part, rows in parts.items():
+        (ROOT / "sitemaps" / f"{part}.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "".join(f"  <url><loc>{u}</loc><lastmod>{day}</lastmod></url>\n" for u, day in rows) + "</urlset>\n")
     (ROOT / "sitemap.xml").write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{u}</loc><lastmod>{day}</lastmod></url>\n" for u, day in urls) + "</urlset>\n")
+        '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"  <sitemap><loc>{SITE}/sitemaps/{part}.xml</loc><lastmod>{max(d for _, d in rows)}</lastmod></sitemap>\n"
+                  for part, rows in parts.items()) + "</sitemapindex>\n")
     print(f"wrote {count} pages and a sitemap of {len(urls)} links")
