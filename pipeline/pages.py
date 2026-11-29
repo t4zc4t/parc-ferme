@@ -12,7 +12,7 @@ SITE = "https://parc-ferme.pages.dev"
 ROOT = Path(__file__).resolve().parent.parent / "site"
 DATA = ROOT / "data"
 DEFAULT_IMAGE = f"{SITE}/assets/share.png"
-STATIC = ["", "standings", "schedule", "trivia", "drivers", "teams", "circuits", "wrapped", "compare", "races", "questions", "studies"]
+STATIC = ["", "standings", "schedule", "trivia", "drivers", "teams", "circuits", "wrapped", "compare", "races", "questions", "studies", "ratings"]
 
 
 def read(p):

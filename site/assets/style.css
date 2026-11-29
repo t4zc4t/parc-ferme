@@ -177,7 +177,7 @@ a.dlink:hover { color: var(--pink); }
 .mate { padding: 14px 0; border-top: 1px solid var(--line); }
 .mate:first-child { border-top: 0; padding-top: 4px; }
 .mate-head { margin: 0 0 10px; font-weight: 700; }
-.duel-row { display: grid; grid-template-columns: 110px 64px 1fr; align-items: center; gap: 12px; margin: 8px 0; }
+.duel-row { display: grid; grid-template-columns: 96px 92px 1fr; align-items: center; gap: 12px; margin: 8px 0; }
 .duel-label { font-size: 11px; color: var(--dim); }
 .duel-score { font-size: 14px; color: var(--soft); }
 .duel-score b { color: var(--text); }
@@ -215,7 +215,7 @@ tr.champ td.pos { color: var(--amber); }
 
 @media (max-width: 640px) {
   .podium { grid-template-columns: 1fr; }
-  .duel-row { grid-template-columns: 90px 56px 1fr; gap: 8px; }
+  .duel-row { grid-template-columns: 78px 84px 1fr; gap: 8px; }
   .dhero-num { -webkit-text-stroke-width: 1.5px; }
 }
 @media (max-width: 640px) {
@@ -1323,3 +1323,36 @@ nav a { padding: 8px 10px; }
 .cal-fine { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
 .cal-links .chip, .cal-add > summary.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .cal-add[open] > summary.chip { color: var(--text); border-color: var(--blood); }
+
+/* driver page: teammate gap, form and the car or driver numbers */
+.mate-gap, .form-note { margin: 10px 0 0; font-size: 14px; color: var(--soft); }
+.cod { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--gap); margin: 4px 0 12px; }
+.cod-item { display: flex; flex-direction: column; gap: 4px; }
+.cod-num { font: 600 32px/1 var(--display); color: var(--text); }
+.cod-item span { font-size: 14px; color: var(--soft); }
+
+/* car or driver */
+.cars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.car { display: grid; grid-template-columns: 32px minmax(0, 1fr) 64px; align-items: center; gap: 16px; padding: 14px var(--pad); background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); }
+.car-rank { color: var(--dim); font-size: 18px; }
+.car-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.car-name { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-weight: 700; }
+.car-name a { color: var(--text); }
+.car-who { font-weight: 400; font-size: 13px; color: var(--dim); }
+.car-bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.car-fill { display: block; height: 100%; background: var(--cyan); }
+.car:first-child .car-fill { background: var(--blood); }
+.car-val { text-align: right; color: var(--text); font-size: 18px; }
+.beaters { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.beater { padding: var(--pad); background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); }
+.beater-tag { display: inline-block; padding: 3px 8px; background: var(--blood); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-radius: 2px; transform: rotate(-2deg); }
+.beater-name { margin: 10px 0 4px; font: 700 22px/1.2 var(--display); }
+.beater-name a { color: var(--text); }
+.beater-note { margin: 0; font-size: 14px; color: var(--soft); }
+.rt-table td.rt-hot { color: var(--text); font-weight: 600; }
+.rt-beat td:first-child { box-shadow: inset 3px 0 0 var(--blood); }
+.rt-season { color: var(--soft); }
+.rt-how p { margin: 0 0 10px; color: var(--soft); max-width: 78ch; }
+.rt-how p:last-child { margin-bottom: 0; }
+.duel-score { white-space: nowrap; }
+.cod-panel { margin-top: var(--gap); }

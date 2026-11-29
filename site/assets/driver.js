@@ -95,9 +95,22 @@
         el('p', { class: 'mate-head' }, 'vs ', PF.driverLink(t.id, t.name),
           el('span', { class: 'dim mono' }, ', ' + t.rounds + (t.rounds === 1 ? ' round' : ' rounds') + ' together')),
         duelBar('Qualifying', t.quali),
-        duelBar('Race', t.race)
+        duelBar('Race', t.race),
+        t.points ? duelBar('Points', t.points) : null,
+        t.gap != null ? el('p', { class: 'mate-gap' }, gapText(t.gap)) : null
       ));
     });
+
+    // form: the last five races against the season as a whole
+    const done = s.rounds.filter(r => r.points != null);
+    if (done.length >= 6) {
+      const pts = list => list.reduce((a, r) => a + (r.points || 0), 0) / list.length;
+      const last = done.slice(-5), now = pts(last), all = pts(done);
+      const trend = now > all * 1.15 ? 'up on' : now < all * 0.85 ? 'down on' : 'in line with';
+      $('form-note').textContent = 'Last five races: ' + now.toFixed(1) + ' points a race, ' + trend + ' the season\'s ' + all.toFixed(1) + '.';
+      $('form-note').hidden = false;
+    }
+    carOrDriver(s.year, d.id || id);
 
     // round by round
     const strip = $('strip');
@@ -122,6 +135,33 @@
       cell.addEventListener('click', tell);
       strip.append(cell);
     });
+  }
+
+  function gapText(g) {
+    const pct = Math.abs(g).toFixed(3) + '%';
+    return g === 0 ? 'Level on a typical qualifying lap.' :
+      'Typical qualifying lap: ' + pct + (g < 0 ? ' quicker' : ' slower') + ' than their teammate.';
+  }
+
+  // where the driver ranks once the car is taken out, this season and over their era
+  async function carOrDriver(year, did) {
+    let season, all;
+    try { [season, all] = await Promise.all([PF.json('/data/ratings/' + year + '.json'), PF.json('/data/ratings/all-time.json')]); }
+    catch (e) { return; }
+    const me = season.drivers.find(x => x.id === did);
+    if (!me) return;
+    const sign = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1); };
+    const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+    const era = all.eras.find(e => year >= e.from && (!e.to || year <= e.to));
+    const place = era ? era.drivers.findIndex(x => x.id === did) : -1;
+    $('cod').replaceChildren(
+      el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, sign(me.rating)),
+        el('span', null, 'places a race over an average driver in the same car')),
+      el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, nth(me.rank)),
+        el('span', null, 'of ' + season.drivers.length + ' drivers in ' + year + ', in the ' + nth(me.carRank) + ' best car')),
+      place >= 0 ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, nth(place + 1)),
+        el('span', null, 'at their peak, among drivers since ' + era.from)) : null);
+    $('cod-panel').hidden = false;
   }
 
   function duelBar(label, pair) {

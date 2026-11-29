@@ -1,4 +1,5 @@
 """Store -> site/*.json for the pages. No API calls."""
+import statistics
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 
@@ -9,6 +10,7 @@ import studies
 import races
 import history
 import og
+import ratings
 import standings
 import trivia
 from compare import is_pole
@@ -247,12 +249,33 @@ def drivers(seasons, current, names, today):
     return index, files
 
 
+def lap_secs(t):
+    """'1:19.507' -> 79.507"""
+    if not t:
+        return None
+    try:
+        m, sec = t.split(":") if ":" in t else ("0", t)
+        return int(m) * 60 + float(sec)
+    except (AttributeError, ValueError):
+        return None
+
+
+def quali_gap(qa, qb):
+    """a's gap to b in percent, from the last session both set a time in"""
+    for key in ("q3", "q2", "q1"):
+        ta, tb = lap_secs(qa.get(key)), lap_secs(qb.get(key))
+        if ta and tb:
+            return (ta - tb) / tb * 100
+    return None
+
+
 def this_season(season):
     by_driver = defaultdict(list)
     pairs = defaultdict(Counter)
-    duels = defaultdict(lambda: defaultdict(lambda: {"race": [0, 0], "quali": [0, 0]}))
+    duels = defaultdict(lambda: defaultdict(lambda: {"race": [0, 0], "quali": [0, 0], "points": [0, 0], "gaps": []}))
     for r in season["rounds"]:
         grids = {q["d"]: q["pos"] for q in r["quali"]}
+        laps = {q["d"]: q for q in r["quali"]}
         teams = defaultdict(list)
         for row in r["results"]:
             teams[row["c"]].append(row)
@@ -271,6 +294,14 @@ def this_season(season):
             win = 0 if a["pos"] < b["pos"] else 1
             duels[ia][ib]["race"][win] += 1
             duels[ib][ia]["race"][1 - win] += 1
+            for x, y in ((a, b), (b, a)):
+                duels[x["d"]][y["d"]]["points"][0] += x["pts"] or 0
+                duels[x["d"]][y["d"]]["points"][1] += y["pts"] or 0
+            if ia in laps and ib in laps:
+                g = quali_gap(laps[ia], laps[ib])
+                if g is not None and abs(g) < 5:      # a lap lost to a crash or red flag says nothing
+                    duels[ia][ib]["gaps"].append(g)
+                    duels[ib][ia]["gaps"].append(-g)
             qa, qb = grids.get(ia), grids.get(ib)
             if qa and qb:
                 win = 0 if qa < qb else 1
@@ -278,8 +309,13 @@ def this_season(season):
                 duels[ib][ia]["quali"][1 - win] += 1
     teammates = {}
     for did, mates in pairs.items():
-        teammates[did] = [{"id": m, "name": m, "rounds": n, **duels[did][m]}
-                          for m, n in mates.most_common()]
+        teammates[did] = []
+        for m, n in mates.most_common():
+            duel = dict(duels[did][m])
+            gaps = duel.pop("gaps")
+            # the typical gap over one lap, middle value so one odd session doesn't swing it
+            duel["gap"] = round(statistics.median(gaps), 3) if gaps else None
+            teammates[did].append({"id": m, "name": m, "rounds": n, **duel})
     return by_driver, teammates
 
 
@@ -323,6 +359,7 @@ def build(now=None):
     changed |= store.write_json(out / "studies.json", studies.build(seasons, names))
     grid = {d["d"] for d in raced["standings"]["drivers"]} | {x["d"] for r in raced["rounds"] for x in r["results"]}
     changed |= history.build(seasons, names, out, grid)
+    changed |= ratings.build(seasons, names, out)
     try:
         changed |= og.build(out)
     except Exception as err:     # a picture never stops the data going out
