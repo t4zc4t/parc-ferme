@@ -265,3 +265,14 @@ class Maps(unittest.TestCase):
             self.assertTrue(path.startswith("M") and path.endswith("Z"), cid)
             nums = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", path)]
             self.assertTrue(all(0 <= n <= 100 for n in nums), cid)
+
+
+class Calendar(unittest.TestCase):
+    def test_lines_fold_and_text_escapes(self):
+        import pages
+        line = "DESCRIPTION:" + "Grand Prix, Circuit de Barcelona-Catalunya; é " * 6
+        folded = pages.ics_fold(line).split("\r\n")
+        self.assertTrue(all(len(x.encode()) <= 75 for x in folded))
+        self.assertTrue(all(x.startswith(" ") for x in folded[1:]))
+        self.assertEqual("".join([folded[0]] + [x[1:] for x in folded[1:]]), line)
+        self.assertEqual(pages.ics_text("a, b; c\\d"), "a\\, b\; c\\\\d")

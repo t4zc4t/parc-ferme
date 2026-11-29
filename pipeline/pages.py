@@ -283,9 +283,58 @@ def write_home():
     path.write_text(t)
 
 
+def ics_text(text):
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def ics_fold(line):
+    """calendar lines stop at 75 bytes, the rest carries on after a space"""
+    raw, out = line.encode(), []
+    while len(raw) > 75:
+        cut = 75 if not out else 74
+        while (raw[cut] & 0xC0) == 0x80:     # never split a character
+            cut -= 1
+        out.append(raw[:cut].decode())
+        raw = raw[cut:]
+    out.append(raw.decode())
+    return "\r\n ".join(out)
+
+
+def write_calendars():
+    """subscribe-able feeds of the season: every session, or just qualifying, sprints and races"""
+    try:
+        sched = read(DATA / "schedule.json")
+    except FileNotFoundError:
+        return
+    flat = lambda iso: iso.replace("-", "").replace(":", "")[:15] + "Z"    # 20261129T130000Z
+    stamp = flat(now_iso())
+    feeds = {"all": (None, "Parc Fermé, every session"), "races": ({"SQ", "SR", "Q", "R"}, "Parc Fermé, qualifying and races")}
+    folder = ROOT / "calendar"
+    folder.mkdir(exist_ok=True)
+    for name, (kinds, title) in feeds.items():
+        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//parc-ferme.pages.dev//schedule//EN", "CALSCALE:GREGORIAN",
+                 "METHOD:PUBLISH", f"X-WR-CALNAME:{ics_text(title)}", "X-PUBLISHED-TTL:PT6H", "REFRESH-INTERVAL;VALUE=DURATION:PT6H"]
+        for r in sched["rounds"]:
+            c = r["circuit"]
+            for x in r["sessions"]:
+                if kinds and x["type"] not in kinds:
+                    continue
+                link = f"{SITE}/races/{sched['season']}/{r['round']}"
+                lines += ["BEGIN:VEVENT",
+                          f"UID:{sched['season']}-{r['round']}-{x['type']}@parc-ferme.pages.dev",
+                          f"DTSTAMP:{stamp}", f"DTSTART:{flat(x['start'])}", f"DTEND:{flat(x['end'])}",
+                          f"SUMMARY:{ics_text(r['name'] + ': ' + ('Race' if x['type'] == 'R' else x['label']))}",
+                          f"LOCATION:{ics_text(c['name'] + ', ' + c['locality'] + ', ' + c['country'])}",
+                          f"DESCRIPTION:{ics_text('Round ' + str(r['round']) + ' of ' + str(len(sched['rounds'])) + '. Results and replays: ' + link)}",
+                          f"URL:{link}", "END:VEVENT"]
+        lines.append("END:VCALENDAR")
+        (folder / f"{name}.ics").write_text("\r\n".join(ics_fold(l) for l in lines) + "\r\n", encoding="utf-8", newline="")
+
+
 def build():
     write_directories()
     write_home()
+    write_calendars()
     # the date each race was run, so every page in the sitemap carries the day it last really changed
     seasons = {y["year"]: read(DATA / "races" / f"{y['year']}.json") for y in read(DATA / "races" / "index.json")["years"]}
     when = {(year, r["round"]): r["date"] for year, season in seasons.items() for r in season["rounds"] if r.get("date")}
