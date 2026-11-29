@@ -1299,3 +1299,14 @@ nav a { padding: 8px 10px; }
 @media (min-width: 981px) {
   .home-side, .st-side { position: sticky; align-self: start; }
 }
+
+/* the title is settled: a strip above the next race */
+.champ-wrap { padding-top: 28px; }
+.champ-banner { display: flex; align-items: center; gap: 16px; padding: 14px var(--pad); background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); color: var(--soft); }
+.champ-banner:hover { border-color: var(--blood); }
+.champ-banner b { color: var(--text); }
+.champ-seal { flex: none; padding: 4px 10px; background: var(--blood); color: #fff; font: 700 12px/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; transform: rotate(-3deg); border-radius: 2px; }
+.champ-wrap + .next-band { padding-top: 28px; }
+@media (max-width: 640px) {
+  .champ-banner { flex-direction: column; align-items: flex-start; gap: 8px; }
+}

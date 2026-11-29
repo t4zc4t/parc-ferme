@@ -48,10 +48,12 @@
     const s = d.season;
     $('season-block').hidden = false;
     $('season-title').firstChild.textContent = s.year + ' season ';
-    $('season-note').textContent = s.rounds.length + ' Grands Prix so far';
+    // once the last race is run the season reads as finished, not as it stands
+    const over = !!(s.title && s.title.racesLeft === 0 && !s.title.sprintsLeft);
+    $('season-note').textContent = s.rounds.length + ' Grands Prix' + (over ? '' : ' so far');
     const podiums = s.rounds.filter(r => ['1', '2', '3'].includes(r.finish)).length;
     $('season-tiles').append(
-      tile('Championship', 'P' + s.pos, 'right now', 'tile-hot'),
+      tile('Championship', 'P' + s.pos, over ? 'final' : 'right now', 'tile-hot'),
       tile('Points', s.points, s.wins + (s.wins === 1 ? ' win' : ' wins')),
       tile('Podiums', podiums, podiums ? 'in ' + s.rounds.length + ' races' : 'none yet')
     );
@@ -70,13 +72,13 @@
           el('span', { class: 'pill tp-' + state }, word),
           el('span', { class: 'tp-pct' }, state === 'out' ? '' : label),
           state === 'out' || state === 'champ' ? null : el('span', { class: 'tp-cap' }, 'title chance')),
-        el('p', { class: 'tp-note' }, t.note + '.'),
+        t.note && t.note !== word ? el('p', { class: 'tp-note' }, t.note + '.') : null,
         el('div', { class: 'tp-head tp-sub' },
           el('span', { class: 'pill tp-' + top3State }, top3Word),
           el('span', { class: 'tp-pct' }, top3State === 'out' || top3State === 'champ' ? '' : PF.top3(t)),
           top3State === 'out' || top3State === 'champ' ? null : el('span', { class: 'tp-cap' }, 'top 3 chance')),
         el('p', { class: 'tp-note' }, t.top3Note + '.'),
-        el('p', { class: 'fine' }, state === 'out'
+        over ? null : el('p', { class: 'fine' }, state === 'out'
           ? 'Even winning every remaining race wouldn\'t win the title, the maximum is ' + t.maxPoints + ' points.'
           : 'The most they can finish on is ' + t.maxPoints + ' points. Chances come from replaying the rest of the season ' +
             (t.sims || 0).toLocaleString() + ' times using this season\'s results, a guide rather than a prediction.')
