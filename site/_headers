@@ -15,3 +15,8 @@
 # revalidate so a deploy never mixes new pages with old scripts
 /assets/*
   Cache-Control: public, no-cache
+
+# calendar feeds, apps poll these every few hours
+/calendar/*
+  Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=3600
