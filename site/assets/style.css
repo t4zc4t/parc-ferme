@@ -1353,9 +1353,13 @@ nav a { padding: 8px 10px; }
 .beater-name { margin: 10px 0 4px; font: 700 22px/1.2 var(--display); }
 .beater-name a { color: var(--text); }
 .beater-note { margin: 0; font-size: 14px; color: var(--soft); }
-.rt-how .panel-title { margin-top: 18px; }
-.rt-how .panel-title:first-child { margin-top: 0; }
+.rt-how summary { cursor: pointer; font-weight: 700; color: var(--text); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.rt-how summary::-webkit-details-marker { display: none; }
+.rt-how summary::after { content: "+"; font-family: var(--mono); color: var(--soft); font-size: 1.2em; }
+.rt-how[open] summary::after { content: "−"; }
+.rt-how[open] summary { margin-bottom: 14px; }
 .rt-how p { margin: 0 0 10px; color: var(--soft); max-width: 80ch; }
+.rt-how p b { color: var(--text); }
 .rt-how p:last-child { margin-bottom: 0; }
 .duel-score { white-space: nowrap; }
 .cod-panel { margin-top: var(--gap); }

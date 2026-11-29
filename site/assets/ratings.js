@@ -66,10 +66,6 @@
       td(i + 1, 'num mono'), td(who(d)), td(val(d.peak), 'num mono rt-hot'), td(val(d.career), 'num mono opt'),
       td(el('a', { href: '/ratings?y=' + d.best.year, class: 'rt-season' }, d.best.year + ' ' + d.best.team)),
       td(d.from === d.to ? String(d.from) : d.from + '–' + d.to, 'opt dim mono'))));
-    $('greats-fine').textContent = (laps
-      ? 'Seconds a lap quicker than an average driver in the same car, from lap times.'
-      : 'Places a race over an average driver in the same car, from grids and results.') +
-      ' Peak is the average of a driver\'s three best seasons, career weighs every season by starts. Three rated seasons in the era are needed to appear.';
   }
 
   async function go(y) {
@@ -97,21 +93,17 @@
   function paceSeason(page) {
     const s = v => v == null ? '–' : v === 0 ? 'fastest' : '+' + (v / 100 * page.lap).toFixed(3) + 's';
     const traps = page.cars.some(c => c.trap != null);
-    const trap = v => v == null ? '–' : v > -0.5 ? 'quickest' : '−' + Math.abs(v).toFixed(1) + ' km/h';
-    $('cars-note').textContent = 'gap to the fastest car, typical weekend';
-    head('cars-head', [['#', 'num'], ['Car'], ['One lap', 'num'], ['Race pace', 'num'], ...(traps ? [['Top speed', 'num opt']] : []), [page.causes ? 'Breakdowns' : 'Retirements', 'num opt'], ['Weekend by weekend', 'opt']]);
+    // the top car's real figure, the rest against it
+    const trap = c => c.kmh != null ? c.kmh.toFixed(1) + ' km/h' : c.trap == null ? '–' : signed(c.trap, 1);
+    head('cars-head', [['#', 'num'], ['Car'], ['Qualifying', 'num'], ['Race pace', 'num'], ...(traps ? [['Top speed', 'num opt']] : []), [page.causes ? 'Breakdowns' : 'Retirements', 'num opt'], ['Through the season', 'opt']]);
     $('cars').replaceChildren(...page.cars.map(c => el('tr', c.rank === 1 ? { class: 'rt-first' } : null,
       td(c.rank, 'num mono'),
       td([team(c.id, c.team), el('span', { class: 'rt-sub' }, c.drivers.join(', '))]),
       td(s(c.quali), 'num mono rt-hot'), td(s(c.race), 'num mono'),
-      ...(traps ? [td(trap(c.trap), 'num mono opt')] : []),
+      ...(traps ? [td(trap(c), 'num mono opt')] : []),
       td(page.causes ? c.broke : c.out, 'num mono opt'), td(line(c.weeks), 'opt'))));
-    $('cars-fine').textContent = 'Each car\'s best qualifying lap and best clean race pace, as a gap to the quickest car that weekend, middle value over ' + page.races + ' races. The line climbs when a car falls back.' +
-      (traps ? ' Top speed is the average gap to the quickest car through the qualifying speed trap.' : '') +
-      (page.causes ? ' Breakdowns count retirements from engines, gearboxes and other failures.' : ' The results for this season don\'t say why a car retired, so retirements of any kind are counted.');
 
-    $('drivers-note').textContent = 'grade out of 100, 50 is average, + is quicker';
-    head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num'], ['Over an average driver', 'num'], ['vs teammate, lap', 'num opt'], ['vs teammate, race', 'num opt'], ['Places made up', 'num opt'], ...(page.causes ? [['Own crashes', 'num opt']] : [])]);
+    head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num'], ['vs average driver', 'num'], ['Teammate, quali', 'num opt'], ['Teammate, race', 'num opt'], ['Places gained', 'num opt'], ...(page.causes ? [['Own crashes', 'num opt']] : [])]);
     const pct = v => v == null ? '–' : signed(-v, 2) + '%';
     $('drivers').replaceChildren(...page.drivers.map(d => el('tr', d.beat >= 3 && d.grade >= 55 ? { class: 'rt-beat' } : null,
       td(d.rank, 'num mono'),
@@ -126,16 +118,13 @@
 
   function modelSeason(page) {
     const top = page.cars[0] ? page.cars[0].places : 1;
-    $('cars-note').textContent = 'places a race over an average car';
     head('cars-head', [['#', 'num'], ['Car'], ['', 'opt'], ['Strength', 'num']]);
     $('cars').replaceChildren(...page.cars.slice(0, 10).map(c => el('tr', c.rank === 1 ? { class: 'rt-first' } : null,
       td(c.rank, 'num mono'),
       td([team(c.id, c.team), el('span', { class: 'rt-sub' }, c.drivers.slice(0, 3).join(', '))]),
       td(el('span', { class: 'car-bar' }, el('span', { class: 'car-fill', style: 'width:' + Math.max(4, 100 * Math.max(0, c.places) / Math.max(top, 0.1)).toFixed(1) + '%' })), 'opt rt-barcell'),
       td(signed(c.places, 1), 'num mono rt-hot'))));
-    $('cars-fine').textContent = 'No reliable lap times before 2003, so these come from starting grids and finishing places with each driver\'s part taken out. Coarser than the pace rankings from 2003 on.';
-    $('drivers-note').textContent = 'places a race over an average driver in the same car';
-    head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Over an average driver', 'num'], ['Starts', 'num opt']]);
+    head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Places a race', 'num'], ['Starts', 'num opt']]);
     $('drivers').replaceChildren(...page.drivers.map(d => el('tr', d.beat >= 3 && d.rating > 0 ? { class: 'rt-beat' } : null,
       td(d.rank, 'num mono'),
       td([who(d), el('span', { class: 'rt-sub' }, d.team)]),

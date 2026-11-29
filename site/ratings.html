@@ -62,7 +62,6 @@
   <section class="wrap block">
     <div class="block-head">
       <h2 id="cars-title">The best cars</h2>
-      <span class="note mono" id="cars-note"></span>
     </div>
     <div class="table-wrap panel">
       <table class="table rt-table">
@@ -70,13 +69,11 @@
         <tbody id="cars"></tbody>
       </table>
     </div>
-    <p class="fine" id="cars-fine"></p>
   </section>
 
   <section class="wrap block">
     <div class="block-head">
       <h2 id="drivers-title">Drivers against their car</h2>
-      <span class="note mono" id="drivers-note"></span>
     </div>
     <div class="beaters" id="beaters"></div>
     <div class="table-wrap panel">
@@ -94,24 +91,19 @@
     </div>
     <div class="table-wrap panel">
       <table class="table rt-table">
-        <thead><tr><th class="num">#</th><th>Driver</th><th class="num">Peak</th><th class="num opt">Career</th><th>Best season</th><th class="opt">Years</th></tr></thead>
+        <thead><tr><th class="num">#</th><th>Driver</th><th class="num">Best 3 seasons</th><th class="num opt">Career</th><th>Best season</th><th class="opt">Years</th></tr></thead>
         <tbody id="greats"></tbody>
       </table>
     </div>
-    <p class="fine" id="greats-fine"></p>
   </section>
 
   <section class="wrap block">
-    <div class="panel rt-how">
-      <h3 class="panel-title">How the cars are ranked</h3>
-      <p>From 2003, where qualifying times exist, cars are ranked on pace alone. Every weekend each team's best qualifying lap and its best clean race pace are taken as a gap to the quickest car, using whichever of its two drivers was quicker, so one weak driver can't drag a good car down. Clean race pace leaves out the first lap, pit stop laps and anything slowed by a safety car. A season is the middle value of all its weekends, so one wet qualifying or chaotic race can't swing it. The line next to each car is its gap weekend by weekend, which is where upgrades show up. Top speed through the speed trap in qualifying (from 2023) and breakdowns are shown alongside but don't change the order.</p>
-      <h3 class="panel-title">How the drivers are graded</h3>
-      <p>Comparing someone with their teammate is the fairest test there is, because they have the same car, but on its own it flatters anyone next to a slow teammate. So every lap-time gap since 2003 is read at once as car, plus driver, plus that season's form. Drivers change teams over their careers, so beating a teammate counts for exactly as much as that teammate has shown against everyone else they've driven with. That gives each driver's pace over an average driver in the same car, in seconds a lap.</p>
-      <p>The grade is mostly that pace (70%), plus the places a driver made up on where their car's pace that weekend said they'd finish, counted among the cars that finished so other people's failures hand out nothing (20%), and retirements from their own crash or spin (10%). It's centred on 50, so 65 is very good and 80 is a season for the ages.</p>
-      <h3 class="panel-title">Before 2003</h3>
-      <p>There are no reliable lap times before 2003, so earlier seasons use starting grids and finishing places instead, split into car, driver and form the same way, and read as places a race over an average driver in the same car. Retirements only count for where the driver started, since a broken car says nothing about who drove it. It's coarser, so the greats are compared within their own era.</p>
-      <p>All of it is a guide, not a verdict. Team orders, a car built around one driver, or a season of bad luck can all bend it.</p>
-    </div>
+    <details class="panel rt-how">
+      <summary>How it's worked out</summary>
+      <p><b>Cars.</b> Each team's best qualifying lap and clean race pace, as a gap to the quickest car every weekend. The season figure is the middle weekend, so one wet session can't swing it. Top speed is from the qualifying speed trap.</p>
+      <p><b>Drivers.</b> Lap times against every teammate they've had since 2003, so beating a strong teammate counts for more than beating a weak one. The grade is 70% that pace, 20% places gained on what the car should give and 10% their own crashes. 50 is average.</p>
+      <p><b>Before 2003.</b> No reliable lap times, so grids and results are used instead, in places a race. That's why the greats are split by era.</p>
+    </details>
   </section>
 </main>
 <footer>
