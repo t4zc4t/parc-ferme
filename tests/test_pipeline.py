@@ -276,7 +276,7 @@ class Calendar(unittest.TestCase):
         self.assertTrue(all(len(x.encode()) <= 75 for x in folded))
         self.assertTrue(all(x.startswith(" ") for x in folded[1:]))
         self.assertEqual("".join([folded[0]] + [x[1:] for x in folded[1:]]), line)
-        self.assertEqual(pages.ics_text("a, b; c\\d"), "a\\, b\; c\\\\d")
+        self.assertEqual(pages.ics_text(r"a, b; c\d"), r"a\, b\; c\\d")
 
 
 class Ratings(unittest.TestCase):
@@ -304,10 +304,25 @@ class Ratings(unittest.TestCase):
         self.assertIn("senna", top[1980])
         self.assertIn("michael_schumacher", top[1980])
         self.assertIn("clark", top[1950])
-        self.assertIn("alonso", top[2000])
+        self.assertIn("alonso", top[2003])
+        self.assertIn("max_verstappen", top[2003][:2])
+
+    def test_cars_on_pace_from_2003(self):
+        for year, team in ((2004, "ferrari"), (2010, "red_bull"), (2014, "mercedes"), (2023, "red_bull"), (2025, "mclaren")):
+            p = self.page(f"{year}.json")
+            self.assertEqual(p["method"], "pace", year)
+            self.assertEqual(p["cars"][0]["id"], team, year)
+        self.assertEqual(self.page("2002.json")["method"], "model")
+
+    def test_teammates_are_weighed_by_who_they_are(self):
+        # a driver beating a slow teammate shouldn't top the season on that alone
+        p = self.page("2026.json")
+        self.assertEqual(p["drivers"][0]["id"], "max_verstappen")
+        ids = [d["id"] for d in p["drivers"]]
+        self.assertLess(ids.index("norris"), ids.index("piastri"))
 
     def test_ranks_line_up(self):
         p = self.page("2026.json")
         self.assertEqual([d["rank"] for d in p["drivers"]], list(range(1, len(p["drivers"]) + 1)))
         for d in p["drivers"]:
-            self.assertEqual(d["beat"], d["carRank"] - d["rank"])
+            self.assertEqual(d["beat"], round(2 * d["carRank"] - 0.5 - d["rank"]))

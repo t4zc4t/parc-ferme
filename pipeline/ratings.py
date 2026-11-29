@@ -6,7 +6,8 @@ season) plus driver (the same across a career) plus a little form for that one s
 Teammates share a car and drivers move between teams, which is what lets the two be told
 apart. Retirements count for the grid half only, a broken car says nothing about the driver.
 Numbers come out in grid places: +2 means two places better than an average driver would
-have done in the same car.
+have done in the same car. From 2003, where qualifying times exist, pace.py does it from
+lap times instead, which is far sharper, and this model covers the seasons before.
 
   ratings/index.json          the seasons there are
   ratings/<year>.json         that season's cars ranked and its drivers against their car
@@ -15,6 +16,7 @@ have done in the same car.
 import statistics
 from collections import defaultdict
 
+import pace
 import store
 
 # how hard a short career, one season or one car is pulled back to average
@@ -23,7 +25,7 @@ SEASON_PULL = 10.0
 CAR_PULL = 1.0
 ROUNDS = 40
 MIN_STARTS = 8           # a season needs this many starts to be rated
-ERAS = [(1950, 1979), (1980, 1999), (2000, 9999)]
+ERAS = [(1950, 1979), (1980, 2002), (2003, 9999)]
 SKIP = {"Did not qualify", "Did not prequalify", "Withdrew", "Not classified"}
 
 
@@ -48,8 +50,10 @@ def observations(seasons):
     return out, {y: statistics.mean(v) for y, v in field.items()}
 
 
-def fit(obs):
+def fit(obs, driver_pull=None, season_pull=None):
     """car, driver and season form, by backfitting each part on what the other two leave"""
+    dp = DRIVER_PULL if driver_pull is None else driver_pull
+    sp = SEASON_PULL if season_pull is None else season_pull
     mean = sum(o[3] for o in obs) / len(obs)
     car, drv, form = defaultdict(float), defaultdict(float), defaultdict(float)
     by_car, by_drv, by_form = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -61,9 +65,9 @@ def fit(obs):
         for key, idx in by_car.items():
             car[key] = sum(obs[i][3] - mean - drv[obs[i][2]] - form[(obs[i][0], obs[i][2])] for i in idx) / (len(idx) + CAR_PULL)
         for key, idx in by_drv.items():
-            drv[key] = sum(obs[i][3] - mean - car[(obs[i][0], obs[i][1])] - form[(obs[i][0], key)] for i in idx) / (len(idx) + DRIVER_PULL)
+            drv[key] = sum(obs[i][3] - mean - car[(obs[i][0], obs[i][1])] - form[(obs[i][0], key)] for i in idx) / (len(idx) + dp)
         for key, idx in by_form.items():
-            form[key] = sum(obs[i][3] - mean - car[(obs[i][0], obs[i][1])] - drv[key[1]] for i in idx) / (len(idx) + SEASON_PULL)
+            form[key] = sum(obs[i][3] - mean - car[(obs[i][0], obs[i][1])] - drv[key[1]] for i in idx) / (len(idx) + sp)
     return car, drv, form, by_car, by_form
 
 
@@ -82,6 +86,16 @@ def build(seasons, names, out):
     def places(y, v):
         return round(v / 0.25 * spread[y][1] * (field[y] - 1), 2)
 
+    # 2003 on: cars on pure pace, drivers from lap times
+    weeks = pace.weekends(seasons)
+    fitted = pace.drivers(seasons)[0]
+    pace_pages = {}
+    for s in seasons:
+        if s["year"] >= pace.FIRST:
+            page = pace.season(s, weeks, fitted, names)
+            if page:
+                pace_pages[s["year"]] = page
+
     changed, years, careers = False, [], defaultdict(list)
     teams_of = defaultdict(lambda: defaultdict(int))
     for y, c, d, _ in obs:
@@ -97,13 +111,19 @@ def build(seasons, names, out):
             value = places(y, drv[d] + form[(y, d)])
             rows.append({"id": d, "name": names.driver(d), "team": names.team(c), "teamId": c,
                          "carRank": rank[c], "rating": value, "starts": len(idx)})
-            careers[d].append((value, y, c, len(idx)))
+            if y not in pace_pages:
+                careers[d].append((value, y, c, len(idx)))
         rows.sort(key=lambda r: -r["rating"])
         for i, r in enumerate(rows):
             r["rank"] = i + 1
-            # the gap between where the car ranked and where the driver did
-            r["beat"] = r["carRank"] - r["rank"]
-        page = {"year": y, "field": round(field[y], 1),
+            # two drivers to a car: the 3rd best car should give about the 5th or 6th best driver
+            r["beat"] = round(2 * r["carRank"] - 0.5 - r["rank"])
+        laps = pace_pages.get(y)
+        if laps:
+            changed |= store.write_json(out / "ratings" / f"{y}.json", laps)
+            years.append(y)
+            continue
+        page = {"year": y, "method": "model", "field": round(field[y], 1),
                 "cars": [{"id": c, "team": names.team(c), "rank": i + 1, "places": places(y, v),
                           "drivers": sorted({names.driver(obs[k][2]) for k in by_car[(y, c)]})}
                          for i, (v, c) in enumerate(cars)],
@@ -112,6 +132,10 @@ def build(seasons, names, out):
         years.append(y)
     changed |= store.write_json(out / "ratings" / "index.json", {"years": sorted(years, reverse=True)})
 
+    # careers from 2003 on are read from lap times, in seconds a lap
+    for y, page in pace_pages.items():
+        for r in page["drivers"]:
+            careers[r["id"]].append((r["pace"], y, r["teamId"], r["starts"]))
     eras = []
     for lo, hi in ERAS:
         rows = []
@@ -127,6 +151,6 @@ def build(seasons, names, out):
                          "best": {"year": best[0][1], "team": names.team(best[0][2]), "rating": best[0][0]},
                          "seasons": len(mine), "from": min(x[1] for x in mine), "to": max(x[1] for x in mine)})
         rows.sort(key=lambda r: -r["peak"])
-        eras.append({"from": lo, "to": hi if hi < 9999 else None, "drivers": rows[:40]})
+        eras.append({"from": lo, "to": hi if hi < 9999 else None, "unit": "laps" if lo >= pace.FIRST else "places", "drivers": rows[:40]})
     changed |= store.write_json(out / "ratings" / "all-time.json", {"eras": eras})
     return changed

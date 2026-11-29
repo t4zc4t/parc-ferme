@@ -16,6 +16,7 @@ import openf1  # noqa: E402
 import practice  # noqa: E402
 import replay  # noqa: E402
 import sitegen  # noqa: E402
+import speed  # noqa: E402
 import store  # noqa: E402
 import update  # noqa: E402
 
@@ -33,7 +34,7 @@ def main():
     if n:
         labels.append(f"laps for {count(n, 'race')}")
 
-    got = sheets = replays = 0
+    got = sheets = replays = traps = 0
     for year in range(openf1.FIRST, datetime.now(timezone.utc).year + 1):
         season = store.load(year)
         if season is None:
@@ -51,6 +52,9 @@ def main():
             done = replay.fill_sprints(year, season)
             print(f"sprint replays {year}: {done} sprints")
             replays += done
+            done = speed.fill(year, season)
+            print(f"speed traps {year}: {done} weekends")
+            traps += done
         except RuntimeError as err:
             print(f"openf1 {year} stopped: {err}")
     if got:
@@ -59,6 +63,8 @@ def main():
         labels.append(f"practice times for {count(sheets, 'session')}")
     if replays:
         labels.append(f"replays for {count(replays, 'race')}")
+    if traps:
+        labels.append(f"speed traps for {count(traps, 'weekend')}")
 
     if sitegen.build() or labels:
         if store.commit("Race data: " + (", ".join(labels) or "site files rebuilt")):

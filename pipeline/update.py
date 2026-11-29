@@ -20,6 +20,7 @@ import practice  # noqa: E402
 import replay  # noqa: E402
 import season  # noqa: E402
 import sitegen  # noqa: E402
+import speed  # noqa: E402
 import store  # noqa: E402
 
 ENDPOINT = {"Q": "qualifying", "SR": "sprint", "R": "results"}
@@ -161,6 +162,15 @@ def race_extras(now):
                 labels.append("tyres and safety cars")
         except RuntimeError as err:
             print(f"openf1 failed: {err}")
+    # speed trap readings from qualifying, one request a weekend
+    traps = {r["round"] for r, age in finished
+             if timedelta(hours=3) < age < timedelta(days=7) and not speed.have(year, r["round"])}
+    if traps and year >= speed.FIRST:
+        try:
+            if speed.fill(year, data, limit=1, only=traps):
+                labels.append("speed traps")
+        except RuntimeError as err:
+            print(f"speed traps failed: {err}")
     # one replay per run, about 26 requests
     recent = {r["round"] for r, age in finished
               if timedelta(hours=3) < age < timedelta(days=7) and not replay.have(year, r["round"])}

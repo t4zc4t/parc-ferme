@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Car or driver: who got the most out of their F1 car · Parc Fermé</title>
-<meta name="description" content="Every Formula 1 result since 1950 split into what the car gave and what the driver added: the best cars of each season, the drivers who beat their car, and the greats by era.">
+<meta name="description" content="The fastest F1 cars of every season on pure pace, and every driver graded with the car taken out: lap times against teammates, places made up and mistakes, back to 1950.">
 <meta name="theme-color" content="#0B0909">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Parc Fermé">
 <meta property="og:title" content="Car or driver: who got the most out of their F1 car · Parc Fermé">
-<meta property="og:description" content="Every Formula 1 result since 1950 split into what the car gave and what the driver added: the best cars of each season, the drivers who beat their car, and the greats by era.">
+<meta property="og:description" content="The fastest F1 cars of every season on pure pace, and every driver graded with the car taken out: lap times against teammates, places made up and mistakes, back to 1950.">
 <meta property="og:url" content="https://parc-ferme.pages.dev/ratings">
 <meta property="og:image" content="https://parc-ferme.pages.dev/assets/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -64,18 +64,24 @@
       <h2 id="cars-title">The best cars</h2>
       <span class="note mono" id="cars-note"></span>
     </div>
-    <ol class="cars" id="cars"></ol>
+    <div class="table-wrap panel">
+      <table class="table rt-table">
+        <thead id="cars-head"></thead>
+        <tbody id="cars"></tbody>
+      </table>
+    </div>
+    <p class="fine" id="cars-fine"></p>
   </section>
 
   <section class="wrap block">
     <div class="block-head">
       <h2 id="drivers-title">Drivers against their car</h2>
-      <span class="note mono">places a race over an average driver in the same car</span>
+      <span class="note mono" id="drivers-note"></span>
     </div>
     <div class="beaters" id="beaters"></div>
     <div class="table-wrap panel">
       <table class="table rt-table">
-        <thead><tr><th class="num">#</th><th>Driver</th><th>Team</th><th class="num">Car rank</th><th class="num">Driver</th><th class="num opt">Starts</th></tr></thead>
+        <thead id="drivers-head"></thead>
         <tbody id="drivers"></tbody>
       </table>
     </div>
@@ -92,16 +98,19 @@
         <tbody id="greats"></tbody>
       </table>
     </div>
-    <p class="fine">Peak is the average of a driver's three best seasons, career is every season weighted by starts. Drivers need three rated seasons in the era to appear.</p>
+    <p class="fine" id="greats-fine"></p>
   </section>
 
   <section class="wrap block">
     <div class="panel rt-how">
-      <h3 class="panel-title">How it works</h3>
-      <p>Every start since 1950 gets a score for where the driver lined up and where they finished. Each season's scores are put on the same spread, so a big field in the 1950s and a full grid today count the same.</p>
-      <p>That score is split three ways: the car (one number per team per season), the driver (one number for their whole career) and a little form for that season. Teammates share a car, and drivers change teams over the years, so beating a teammate who later beats someone else is what lets the car and the driver be told apart.</p>
-      <p>Retirements only count for where the driver started, since a broken car says nothing about who drove it. Short careers and single seasons are pulled back towards average, so a lucky few races don't top the list. The numbers are read in grid places: +2 means two places a race better than an average driver would have managed in the same car.</p>
-      <p>It is a guide, not a verdict. A car built around one driver, a team that favoured one side of the garage, or a season of bad luck can all bend it.</p>
+      <h3 class="panel-title">How the cars are ranked</h3>
+      <p>From 2003, where qualifying times exist, cars are ranked on pace alone. Every weekend each team's best qualifying lap and its best clean race pace are taken as a gap to the quickest car, using whichever of its two drivers was quicker, so one weak driver can't drag a good car down. Clean race pace leaves out the first lap, pit stop laps and anything slowed by a safety car. A season is the middle value of all its weekends, so one wet qualifying or chaotic race can't swing it. The line next to each car is its gap weekend by weekend, which is where upgrades show up. Top speed through the speed trap in qualifying (from 2023) and breakdowns are shown alongside but don't change the order.</p>
+      <h3 class="panel-title">How the drivers are graded</h3>
+      <p>Comparing someone with their teammate is the fairest test there is, because they have the same car, but on its own it flatters anyone next to a slow teammate. So every lap-time gap since 2003 is read at once as car, plus driver, plus that season's form. Drivers change teams over their careers, so beating a teammate counts for exactly as much as that teammate has shown against everyone else they've driven with. That gives each driver's pace over an average driver in the same car, in seconds a lap.</p>
+      <p>The grade is mostly that pace (70%), plus the places a driver made up on where their car's pace that weekend said they'd finish, counted among the cars that finished so other people's failures hand out nothing (20%), and retirements from their own crash or spin (10%). It's centred on 50, so 65 is very good and 80 is a season for the ages.</p>
+      <h3 class="panel-title">Before 2003</h3>
+      <p>There are no reliable lap times before 2003, so earlier seasons use starting grids and finishing places instead, split into car, driver and form the same way, and read as places a race over an average driver in the same car. Retirements only count for where the driver started, since a broken car says nothing about who drove it. It's coarser, so the greats are compared within their own era.</p>
+      <p>All of it is a guide, not a verdict. Team orders, a car built around one driver, or a season of bad luck can all bend it.</p>
     </div>
   </section>
 </main>
