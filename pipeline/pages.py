@@ -175,17 +175,20 @@ def directory(name):
             parts.append(f'<h2>Next race</h2><p>Round {nxt["round"]} of {len(sched["rounds"])}: the {escape(nxt["name"])} at '
                          f'<a href="/circuits/{c["id"]}">{escape(c["name"])}</a>, {escape(c["locality"])}, {escape(c["country"])}, '
                          f'on {nxt["race"][:10]}.</p>')
-        champ = next((d for d in home["title"]["drivers"] if d.get("clinched")), None)
+        # before a new season starts there is no title fight and no table yet
+        champ = home.get("champion") or next((d for d in (home.get("title") or {}).get("drivers", []) if d.get("clinched")), None)
         if champ:
             parts.append(f'<p><a href="/drivers/{champ["id"]}">{escape(champ["name"])}</a> is the {year} world champion.</p>')
-        parts.append(f'<h2>{year} standings, {escape(home["standingsNote"])}</h2>' + link_list(
-            (f'/drivers/{d["id"]}', d["driver"], f' {d["team"]}, {d["points"]} points, {plural(d["wins"], "win")}') for d in home["standings"][:10]))
+        if home["standings"]:
+            parts.append(f'<h2>{year} standings, {escape(home["standingsNote"])}</h2>' + link_list(
+                (f'/drivers/{d["id"]}', d["driver"], f' {d["team"]}, {d["points"]} points, {plural(d["wins"], "win")}') for d in home["standings"][:10]))
         last = home.get("lastRace")
         if last and last.get("results"):
             w = last["results"][0]
             parts.append(f'<h2>Last race</h2><p>{escape(w["driver"])} won the {escape(last["name"])} on {escape(last["dateLabel"])}.</p>')
-        parts.append(f'<h2>{year} races</h2>' + link_list(
-            (f'/races/{year}/{r["round"]}', r["name"], f' round {r["round"]}') for r in sched["rounds"] if r.get("winner")))
+        run = [r for r in sched["rounds"] if r.get("winner")]
+        if run:
+            parts.append(f'<h2>{year} races</h2>' + link_list((f'/races/{year}/{r["round"]}', r["name"], f' round {r["round"]}') for r in run))
         return "\n".join(parts)
     if name == "drivers":
         grid = read(DATA / "drivers.json")["drivers"]

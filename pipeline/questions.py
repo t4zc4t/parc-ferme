@@ -31,7 +31,10 @@ def pct(a, b):
 
 def build(seasons, names, title):
     by = {s["year"]: s for s in seasons}
-    cur = seasons[-1]
+    # before the first race of a new year the answers still come from the last season with racing in it
+    cur = next((s for s in reversed(seasons) if any(r["results"] for r in s["rounds"])), seasons[-1])
+    if cur is not seasons[-1]:
+        by = {y: s for y, s in by.items() if y <= cur["year"]}
     makers = [youngest, hamilton, new_rules, rookies, dominance, overtakers,
               safety_cars, pit_crews, tyres, pole, retirements]
     out = []
@@ -84,20 +87,25 @@ def youngest(by, cur, names, title):
     rows.insert(0, {"label": f"{who} {cur['year']}", "value": age[0] + age[1] / 365,
                     "display": f"{age[0]}y {age[1]}d", "hot": True})
     beats = (age, cur["year"]) < (record[0], record[1])
-    if t and (t.get("clinched") or (t.get("note") or "").startswith("Champion")):
+    won = bool(t and (t.get("clinched") or (t.get("note") or "").startswith("Champion")))
+    if won and beats:
         answer = f"Yes. {who} is champion at {age[0]}, the youngest ever."
+    elif won:
+        answer = f"Champion, but not the youngest. The record is still {names.driver(record[2])} at {record[0][0]}."
     elif beats and chance:
         answer = (f"If he holds on, yes. {who} would be {age[0]} at the finale, "
                   f"{record[0][0] - age[0]} years younger than {names.driver(record[2])}'s record.")
     else:
         answer = f"Not this year. The record is still {names.driver(record[2])} at {record[0][0]}."
-    body = (f"{who} leads the {cur['year']} championship and turns {age[0]} before the last race. "
-            f"The youngest champion so far is {names.driver(record[2])}, who won in {record[1]} "
+    body = (f"{who} won the {cur['year']} championship at {age[0]} years and {age[1]} days. " if won else
+            f"{who} leads the {cur['year']} championship and turns {age[0]} before the last race. ")
+    body += ((f"The record before was {names.driver(record[2])}, who won in {record[1]} " if won and beats else
+              f"The youngest champion so far is {names.driver(record[2])}, who won in {record[1]} ") +
             f"at {record[0][0]} years and {record[0][1]} days.")
-    if chance:
+    if chance and not won:
         odds = "more than 99%" if chance >= 0.995 else "less than 1%" if chance < 0.005 else f"{round(chance * 100)}%"
         body += f" Our title model gives {who.split()[-1]} {odds} from here."
-    return {"id": "youngest-champion", "q": f"Is {who} about to be the youngest champion ever?",
+    return {"id": "youngest-champion", "q": f"Is {who} the youngest champion ever?" if won else f"Is {who} about to be the youngest champion ever?",
             "answer": answer, "body": body,
             "chart": {"type": "bars", "title": "Age at the season finale", "lower": True, "rows": rows},
             "links": [{"label": f"{who.split()[-1]}'s page", "href": f"/drivers/{leader}"}, {"label": "Title fight", "href": "/#title"}]}

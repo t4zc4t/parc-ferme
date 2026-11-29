@@ -89,6 +89,27 @@ def team_standings_out(season, names):
     } for s in season["standings"]["teams"]]
 
 
+def clinched(season, names):
+    """the race where the drivers' title was settled, None while it's open"""
+    rounds = season["rounds"]
+    total, done = {}, []
+    for i, r in enumerate(rounds):
+        if not r["results"]:
+            break
+        for row in (r.get("sprint") or []) + r["results"]:
+            total[row["d"]] = total.get(row["d"], 0) + (row.get("pts") or 0)
+        done.append(r)
+        later = rounds[i + 1:]
+        # the most anyone could still score: a win in every race and sprint left
+        left = 25 * len(later) + 8 * sum(1 for x in later if "SR" in x["sessions"])
+        order = sorted(total.items(), key=lambda kv: -kv[1])
+        if len(order) > 1 and order[0][1] - order[1][1] > left:
+            d = order[0][0]
+            return {"id": d, "name": names.driver(d), "round": r["round"], "race": r["name"],
+                    "year": season["year"], "racesLeft": len(later)}
+    return None
+
+
 def home(season, names):
     rounds = season["rounds"]
     done = [r for r in rounds if r["results"]]
@@ -96,6 +117,8 @@ def home(season, names):
     after = season["standings"]["round"]
     last_gp = last["round"] if last else 0
     note = f"after round {last_gp} and the round {after} sprint" if after > last_gp else f"after round {after}"
+    if rounds and len(done) == len(rounds) and after >= rounds[-1]["round"]:
+        note = "final standings"
 
     out = {
         "season": season["year"],
@@ -105,6 +128,7 @@ def home(season, names):
         "standings": standings_out(season, names),
         "teams": team_standings_out(season, names),
         "lastRace": None,
+        "champion": clinched(season, names),
     }
     sprint = next((r for r in reversed(rounds) if r.get("sprint")), None)
     if sprint and (not last or sprint["round"] > last["round"]):
@@ -195,7 +219,8 @@ def drivers(seasons, current, names, today):
         podiums = sum(1 for r in rows if r["text"] in ("1", "2", "3"))
         seasons_out = [{"year": y, **v, "pos": str(v.get("pos")) if v.get("pos") is not None else None}
                        for y, v in sorted(c["seasons"].items())]
-        titles = sum(1 for x in seasons_out if x["pos"] == "1" and x["year"] < current["year"])
+        # the season on show counts once it is finished
+        titles = sum(1 for x in seasons_out if x["pos"] == "1" and (x["year"] < current["year"] or current["complete"]))
         points = sum(x["points"] or 0 for x in seasons_out)
         first = c["rows"][0] if c["rows"] else None
         info = names.drivers.get(did, {})
@@ -264,14 +289,16 @@ def build(now=None):
     if not seasons:
         raise RuntimeError("the store is empty")
     current = seasons[-1]
+    # until a new season has its first result, the tables, grid and title come from the last one raced
+    raced = next((s for s in reversed(seasons) if any(r["results"] for r in s["rounds"])), current)
     names = Names(seasons)
     stamp = iso(now.replace(second=0, microsecond=0))
 
     out = store.ROOT / "site"
-    h = home(current, names)
-    h["title"] = title.build(current, names)
+    h = home(raced, names)
+    h["title"] = title.build(raced, names)
     sched = schedule(current, names)
-    index, files = drivers(seasons, current, names, now.date())
+    index, files = drivers(seasons, raced, names, now.date())
     chances = {d["id"]: d for d in (h["title"] or {}).get("drivers", [])}
     for did, f in files.items():
         for t in f["season"]["teammates"]:
@@ -283,10 +310,10 @@ def build(now=None):
     changed = False
     changed |= store.write_json(out / "home.json", h)
     changed |= store.write_json(out / "schedule.json", sched)
-    changed |= store.write_json(out / "drivers.json", {"season": current["year"], "drivers": index})
+    changed |= store.write_json(out / "drivers.json", {"season": raced["year"], "drivers": index})
     for did, f in files.items():
         changed |= store.write_json(out / "drivers" / f"{did}.json", f)
-    people, results = compare.build(seasons, names, current)
+    people, results = compare.build(seasons, names, raced)
     changed |= store.write_json(out / "people.json", people)
     for did, f in results.items():
         changed |= store.write_json(out / "results" / f"{did}.json", f)
@@ -294,7 +321,7 @@ def build(now=None):
     changed |= standings.build(seasons, names, out)
     changed |= store.write_json(out / "questions.json", questions.build(seasons, names, h["title"]))
     changed |= store.write_json(out / "studies.json", studies.build(seasons, names))
-    grid = {d["d"] for d in current["standings"]["drivers"]} | {x["d"] for r in current["rounds"] for x in r["results"]}
+    grid = {d["d"] for d in raced["standings"]["drivers"]} | {x["d"] for r in raced["rounds"] for x in r["results"]}
     changed |= history.build(seasons, names, out, grid)
     try:
         changed |= og.build(out)

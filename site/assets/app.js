@@ -59,6 +59,16 @@
     $('wk-news').hidden = false;
   }
 
+  // once the title is settled and there are still races to run
+  function champion(race) {
+    const c = home.champion;
+    if (!c || !race) return;
+    $('champ-link').href = PF.driverHref(c.id);
+    $('champ-text').replaceChildren(el('b', null, c.name), ' is the ' + c.year + ' world champion, settled at the ' + c.race +
+      (c.racesLeft ? ' with ' + c.racesLeft + (c.racesLeft === 1 ? ' race' : ' races') + ' to spare.' : '.'));
+    $('champ-banner').hidden = false;
+  }
+
   // between the last race and the next calendar: the champion and the season in numbers
   async function offSeason() {
     const year = schedule.season, top = home.standings || [], teams = home.teams || [];
@@ -127,6 +137,7 @@
       offSeason();
       return;
     }
+    champion(race);
     const c = race.circuit;
     $('next-round').textContent = 'Round ' + race.round + ' of ' + schedule.rounds.length;
     $('next-name').textContent = race.name;
