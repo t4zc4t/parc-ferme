@@ -122,8 +122,7 @@ def cars(year, weeks):
                 week["r"] = round(gap(car_r[c], top_r), 3)
                 parts.append(gap(car_r[c], top_r))
             if c in trap:
-                # km/h off the quickest car through the trap that weekend, tracks differ too much for raw speeds
-                week["trap"] = round(trap[c] - max(trap.values()), 1)
+                week["kmh"] = trap[c]
             by_team[c][r["round"]] = week
             score[c] = sum(parts) / len(parts)
         order[r["round"]] = {c: i + 1 for i, c in enumerate(sorted(score, key=score.get))}
@@ -137,12 +136,10 @@ def cars(year, weeks):
     for c, w in by_team.items():
         qs = [v["q"] for v in w.values()]
         rs = [v["r"] for v in w.values() if "r" in v]
-        ts = [v["trap"] for v in w.values() if "trap" in v]
         if len(qs) < raced * 0.4:
             continue
         row = {"id": c, "quali": round(statistics.median(qs), 3),
                "race": round(statistics.median(rs), 3) if len(rs) >= 3 else None,
-               "trap": round(statistics.mean(ts), 1) if len(ts) >= 3 else None,
                "out": out_of[c],
                "broke": broke[c], "weeks": sorted(w.values(), key=lambda v: v["round"])}
         row["pace"] = round((row["quali"] + row["race"]) / 2, 3) if row["race"] is not None else row["quali"]
@@ -150,6 +147,22 @@ def cars(year, weeks):
     out.sort(key=lambda c: c["pace"])
     for i, c in enumerate(out):
         c["rank"] = i + 1
+    # trap readings come in whole km/h and tows throw a few, so drop the fifth at each end and average the rest
+    def trimmed(v):
+        v = sorted(v)
+        k = len(v) // 5
+        return statistics.mean(v[k:len(v) - k])
+
+    # top speed: the fastest car's own figure, everyone else against it on the same weekends
+    ref = {w["round"]: w["kmh"] for w in out[0]["weeks"] if "kmh" in w} if out else {}
+    for c in out:
+        diffs = [w["kmh"] - ref[w["round"]] for w in c["weeks"] if "kmh" in w and w["round"] in ref]
+        c["trap"] = round(trimmed(diffs), 1) if len(diffs) >= 3 else None
+    if out and len(ref) >= 3:
+        out[0]["kmh"] = round(trimmed(ref.values()), 1)
+    for c in out:
+        for w in c["weeks"]:
+            w.pop("kmh", None)
     lap = statistics.median(laps) if laps else 90
     return out, order, lap
 
