@@ -2,6 +2,7 @@
 the feed, replay track maths and the trivia files."""
 import copy
 import importlib
+import json
 import re
 import unittest
 from datetime import datetime, timezone
@@ -276,3 +277,37 @@ class Calendar(unittest.TestCase):
         self.assertTrue(all(x.startswith(" ") for x in folded[1:]))
         self.assertEqual("".join([folded[0]] + [x[1:] for x in folded[1:]]), line)
         self.assertEqual(pages.ics_text("a, b; c\\d"), "a\\, b\; c\\\\d")
+
+
+class Ratings(unittest.TestCase):
+    """the car and driver split has to agree with history people know"""
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        import ratings
+        import sitegen
+        from pathlib import Path
+        seasons = list(store.all_seasons())
+        cls.out = Path(tempfile.mkdtemp())
+        ratings.build(seasons, sitegen.Names(seasons), cls.out)
+
+    def page(self, name):
+        return json.loads((self.out / "ratings" / name).read_text())
+
+    def test_dominant_cars_come_out_on_top(self):
+        for year, team in ((1988, "mclaren"), (1992, "williams"), (2002, "ferrari"), (2013, "red_bull"), (2023, "red_bull")):
+            self.assertEqual(self.page(f"{year}.json")["cars"][0]["id"], team, year)
+
+    def test_greats_lead_their_era(self):
+        eras = self.page("all-time.json")["eras"]
+        top = {e["from"]: [d["id"] for d in e["drivers"][:6]] for e in eras}
+        self.assertIn("senna", top[1980])
+        self.assertIn("michael_schumacher", top[1980])
+        self.assertIn("clark", top[1950])
+        self.assertIn("alonso", top[2000])
+
+    def test_ranks_line_up(self):
+        p = self.page("2026.json")
+        self.assertEqual([d["rank"] for d in p["drivers"]], list(range(1, len(p["drivers"]) + 1)))
+        for d in p["drivers"]:
+            self.assertEqual(d["beat"], d["carRank"] - d["rank"])
