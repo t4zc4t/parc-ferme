@@ -20,6 +20,7 @@ in the pipeline runs without them.
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -75,6 +76,8 @@ def listen(url):
     from faster_whisper import WhisperModel
     if _model is None:
         _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
+    # race names like São Paulo end up in the link as they are
+    url = urllib.parse.quote(url, safe=":/%")
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "parc-ferme-site"}), timeout=30) as res:
         mp3 = res.read()
     raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", "-", "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
