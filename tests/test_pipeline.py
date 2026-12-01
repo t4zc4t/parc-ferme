@@ -3,6 +3,7 @@ the feed, replay track maths and the trivia files."""
 import copy
 import importlib
 import json
+import math
 import re
 import unittest
 from datetime import datetime, timezone
@@ -279,25 +280,62 @@ class Calendar(unittest.TestCase):
         self.assertEqual(pages.ics_text(r"a, b; c\d"), r"a\, b\; c\\d")
 
 
-class Teammates(unittest.TestCase):
-    """one bad weekend for a teammate shouldn't make the other look better than they are"""
-    def test_split_is_capped(self):
-        import pace
-        self.assertEqual(pace.capped(0.2, 0.5), (0.2, 0.5))
-        self.assertEqual(pace.capped(0.0, 3.0), (1.0, 2.0))
-
+class LapModel(unittest.TestCase):
+    """the pieces of the car and driver model"""
     def test_quali_read_in_the_same_session(self):
-        import pace
+        import laptime
         rnd = {"quali": [{"d": "a", "q1": "1:20.000", "q2": "1:19.500", "q3": "1:19.000"},
                          {"d": "b", "q1": "1:20.100", "q2": "1:19.600", "q3": ""},
                          {"d": "c", "q1": "1:20.000", "q2": "1:19.500", "q3": "1:19.100"}]}
-        g = pace.quali_gaps(rnd)
-        self.assertAlmostEqual(g["b"], (79.6 - 79.5) / 79.5 * 100)
+        g = laptime.quali_gaps(rnd)
+        self.assertAlmostEqual(g["b"], 100 * math.log(79.6 / 79.5))
         self.assertEqual(g["a"], 0)
+
+    def test_far_off_counts_for_less(self):
+        import laptime
+        self.assertAlmostEqual(laptime.t_weight(0, 1, 4), 1.25)
+        self.assertLess(laptime.t_weight(5, 1, 4), 0.2)
+
+    def test_radio_finds_damage_not_questions(self):
+        import radio
+        self.assertEqual(radio.found("we did not manage to remove all the debris, there is massive damage"), {"damage"})
+        self.assertEqual(radio.found("any damage on the car?"), set())
+        self.assertEqual(radio.found("no damage, keep pushing"), set())
+        self.assertEqual(radio.found("hold position, don't attack him"), {"orders"})
+
+    def test_small_systems_solve(self):
+        import laptime
+        x = laptime.solve([[2, 1], [1, 3]], [3, 5])
+        self.assertAlmostEqual(x[0], 0.8)
+        self.assertAlmostEqual(x[1], 1.4)
+
+    def test_recovers_made_up_drivers(self):
+        """two cars, four drivers swapping seats, known values: the model has to find them"""
+        import random
+        import laptime
+        rng = random.Random(3)
+        truth = {"a": -0.3, "b": 0.1, "c": 0.0, "d": 0.2}
+        weeks = []
+        for rd in range(1, 13):
+            seats = {"x": ("a", "b"), "y": ("c", "d")} if rd % 3 else {"x": ("a", "c"), "y": ("b", "d")}
+            car = {"x": rng.gauss(0, 0.5), "y": rng.gauss(0, 0.5)}
+            laps = []
+            for c, ds in seats.items():
+                for d in ds:
+                    for n in range(2, 50):
+                        y = car[c] + truth[d] - 0.05 * n + 0.04 * (n % 20) + rng.gauss(0, 0.2)
+                        if d == "b" and rd == 5 and n > 10:
+                            y += 1.5       # damage
+                        laps.append((d, c, n, y, "MEDIUM", n % 20, 0))
+            weeks.append(((2024, rd), laps))
+        m = laptime.Model(weeks).fit()
+        mean = sum(truth.values()) / 4
+        for d, v in truth.items():
+            self.assertAlmostEqual(m.drv[(2024, d)], v - mean, delta=0.05)
 
 
 class Ratings(unittest.TestCase):
-    """the car and driver split has to agree with history people know"""
+    """the car and driver split has to agree with seasons people know"""
     @classmethod
     def setUpClass(cls):
         import tempfile
@@ -311,35 +349,20 @@ class Ratings(unittest.TestCase):
     def page(self, name):
         return json.loads((self.out / "ratings" / name).read_text())
 
+    def test_only_seasons_with_lap_data(self):
+        years = self.page("index.json")["years"]
+        self.assertTrue(years)
+        self.assertTrue(all(y >= 2023 for y in years))
+
     def test_dominant_cars_come_out_on_top(self):
-        for year, team in ((1988, "mclaren"), (1992, "williams"), (2002, "ferrari"), (2013, "red_bull"), (2023, "red_bull")):
+        for year, team in ((2023, "red_bull"), (2025, "mclaren")):
             self.assertEqual(self.page(f"{year}.json")["cars"][0]["id"], team, year)
 
-    def test_greats_lead_their_era(self):
-        eras = self.page("all-time.json")["eras"]
-        top = {e["from"]: [d["id"] for d in e["drivers"][:6]] for e in eras}
-        self.assertIn("senna", top[1980])
-        self.assertIn("michael_schumacher", top[1980])
-        self.assertIn("clark", top[1950])
-        self.assertIn("alonso", top[2003])
-        self.assertIn("max_verstappen", top[2003][:2])
+    def test_verstappen_quickest_against_his_car(self):
+        for year in (2023, 2024, 2025):
+            self.assertEqual(self.page(f"{year}.json")["drivers"][0]["id"], "max_verstappen", year)
 
-    def test_cars_on_pace_from_2003(self):
-        for year, team in ((2004, "ferrari"), (2010, "red_bull"), (2014, "mercedes"), (2023, "red_bull"), (2025, "mclaren")):
-            p = self.page(f"{year}.json")
-            self.assertEqual(p["method"], "pace", year)
-            self.assertEqual(p["cars"][0]["id"], team, year)
-        self.assertEqual(self.page("2002.json")["method"], "model")
-
-    def test_teammates_are_weighed_by_who_they_are(self):
-        # a driver beating a slow teammate shouldn't top the season on that alone
-        p = self.page("2026.json")
-        self.assertEqual(p["drivers"][0]["id"], "max_verstappen")
-        ids = [d["id"] for d in p["drivers"]]
-        self.assertLess(ids.index("norris"), ids.index("piastri"))
-
-    def test_ranks_line_up(self):
-        p = self.page("2026.json")
-        self.assertEqual([d["rank"] for d in p["drivers"]], list(range(1, len(p["drivers"]) + 1)))
-        for d in p["drivers"]:
-            self.assertEqual(d["beat"], round(2 * d["carRank"] - 0.5 - d["rank"]))
+    def test_ranges_hold_the_number(self):
+        for d in self.page("2025.json")["drivers"]:
+            self.assertLessEqual(d["low"] - 1e-9, d["high"])
+            self.assertTrue(1 <= d["grade"] <= 99)

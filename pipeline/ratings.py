@@ -1,161 +1,335 @@
-"""Car or driver? Every result since 1950 split into what the car gave and what the driver added.
+"""Car or driver, 2023 on: every car's pace and what it's made of, every driver's pace with
+the car taken out.
 
-Each start gives a score for where the driver lined up and where they finished. Scores are
-put on the same spread for every season so eras compare, then read as car (the team in that
-season) plus driver (the same across a career) plus a little form for that one season.
-Teammates share a car and drivers move between teams, which is what lets the two be told
-apart. Retirements count for the grid half only, a broken car says nothing about the driver.
-Numbers come out in grid places: +2 means two places better than an average driver would
-have done in the same car. From 2003, where qualifying times exist, pace.py does it from
-lap times instead, which is far sharper, and this model covers the seasons before.
+The numbers come from laptime.py (one model over every lap and qualifying run) and
+carprofile.py (telemetry of the fastest qualifying laps). How sure each driver's number is
+comes from the model itself, so a driver with a thin record or few links to the rest of the
+field shows a wide range.
+Seasons before 2023 have no telemetry, tyres or gaps, so they're left out on purpose.
 
-  ratings/index.json          the seasons there are
-  ratings/<year>.json         that season's cars ranked and its drivers against their car
-  ratings/all-time.json       careers with the car taken out, by era
+  ratings/index.json      the seasons there are
+  ratings/<year>.json     that season's cars and drivers
 """
+import hashlib
+import json
+import math
+import re
 import statistics
 from collections import defaultdict
 
-import pace
+import carprofile
+import laptime
+import radio
+import speed
 import store
+import trackside
 
-# how hard a short career, one season or one car is pulled back to average
-DRIVER_PULL = 20.0
-SEASON_PULL = 10.0
-CAR_PULL = 1.0
-ROUNDS = 40
-MIN_STARTS = 8           # a season needs this many starts to be rated
-ERAS = [(1950, 1979), (1980, 2002), (2003, 9999)]
-SKIP = {"Did not qualify", "Did not prequalify", "Withdrew", "Not classified"}
+FIRST = laptime.FIRST
+MIN_WEEKS = 5          # race weekends a driver needs to be graded
+Z80 = 1.2816           # an 80% range either side
+PENALTY = re.compile(r"(TIME PENALTY|DRIVE THROUGH|STOP AND GO|GRID PENALTY|PENALTY POINT)", re.I)
 
 
-def observations(seasons):
-    """(year, team, driver, score) for every start, and the size of the field that year"""
-    out, field = [], defaultdict(list)
+def trimmed(v):
+    """speed traps read whole km/h and a tow adds a few, so the fifth at each end goes"""
+    v = sorted(v)
+    k = len(v) // 5
+    return statistics.mean(v[k:len(v) - k])
+
+
+def phi(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def collect(seasons):
+    """every weekend from 2023 with its laps, qualifying gaps and trackside file"""
+    weeks = []
     for s in seasons:
+        if s["year"] < FIRST:
+            continue
         for r in s["rounds"]:
-            rows = [x for x in r["results"] if x.get("status") not in SKIP or str(x.get("text", "")).isdigit()]
-            n = len(rows)
-            if n < 4:
+            if not r["results"]:
                 continue
-            field[s["year"]].append(n)
-            for x in rows:
-                g = min(x.get("grid") or n, n)        # pit lane starts go to the back
-                grid = 1 - (g - 1) / (n - 1)
-                if str(x.get("text", "")).isdigit():
-                    score = (grid + 1 - (min(int(x["text"]), n) - 1) / (n - 1)) / 2
-                else:
-                    score = grid
-                out.append((s["year"], x["c"], x["d"], score))
-    return out, {y: statistics.mean(v) for y, v in field.items()}
+            side = trackside.load(s["year"], r["round"])
+            heard = radio.load(s["year"], r["round"])
+            laps, typical = laptime.race_laps(s["year"], r, side, heard)
+            weeks.append({"year": s["year"], "rnd": r, "laps": laps, "typical": typical, "side": side, "radio": heard,
+                          "quali": laptime.quali_gaps(r) if r.get("quali") else {}})
+    return weeks
 
 
-def fit(obs, driver_pull=None, season_pull=None, car_pull=None, weights=None):
-    """car, driver and season form, by backfitting each part on what the other two leave"""
-    dp = DRIVER_PULL if driver_pull is None else driver_pull
-    sp = SEASON_PULL if season_pull is None else season_pull
-    cp = CAR_PULL if car_pull is None else car_pull
-    w = weights or [1.0] * len(obs)
-    mean = sum(o[3] * w[i] for i, o in enumerate(obs)) / sum(w)
-    car, drv, form = defaultdict(float), defaultdict(float), defaultdict(float)
-    by_car, by_drv, by_form = defaultdict(list), defaultdict(list), defaultdict(list)
-    for i, (y, c, d, _) in enumerate(obs):
-        by_car[(y, c)].append(i)
-        by_drv[d].append(i)
-        by_form[(y, d)].append(i)
+def quali_rows(weeks):
+    rows = []
+    for w in weeks:
+        team = {x["d"]: x["c"] for x in w["rnd"]["results"]}
+        for d, g in w["quali"].items():
+            if d in team:
+                rows.append((w["year"], w["rnd"]["round"], team[d], d, g))
+    return rows
 
-    def part(idx, rest, pull):
-        return sum(w[i] * (obs[i][3] - mean - rest(i)) for i in idx) / (sum(w[i] for i in idx) + pull)
-    for _ in range(ROUNDS):
-        for key, idx in by_car.items():
-            car[key] = part(idx, lambda i: drv[obs[i][2]] + form[(obs[i][0], obs[i][2])], cp)
-        for key, idx in by_drv.items():
-            drv[key] = part(idx, lambda i: car[(obs[i][0], obs[i][1])] + form[(obs[i][0], key)], dp)
-        for key, idx in by_form.items():
-            form[key] = part(idx, lambda i: car[(obs[i][0], obs[i][1])] + drv[key[1]], sp)
-    return car, drv, form, by_car, by_form
+
+def fit_all(weeks):
+    race = laptime.Model([((w["year"], w["rnd"]["round"]), w["laps"]) for w in weeks if w["laps"]])
+    race.fit()
+    quali = laptime.quali_fit(quali_rows(weeks))
+    return race, quali
+
+
+def combine(race, quali):
+    """each driver season: race and qualifying levels joined by how precise each is, and the
+    spread of the joined number"""
+    out = {}
+    for key in race.drivers:
+        r, vr = race.drv[key], race.drv_var[key]
+        if key in quali["drv"]:
+            q, vq = quali["drv"][key], quali["var"][key]
+            out[key] = ((r / vr + q / vq) / (1 / vr + 1 / vq), 1 / (1 / vr + 1 / vq))
+        else:
+            out[key] = (r, vr)
+    return out
+
+
+CAR = re.compile(r"\b(\d{1,2}) \([A-Z]{3}\)")
+
+
+def control_notes(side, results):
+    """driver -> list of what race control said about them in the race; the car is in the
+    message itself, "CAR 18 (STR)", more often than in the driver field"""
+    numbers = {str(x.get("no")): x["d"] for x in results}
+    notes = defaultdict(list)
+    for m in (side or {}).get("control", {}).get("race", []):
+        who = {numbers[n] for n in CAR.findall(m["text"]) if n in numbers}
+        if m.get("d"):
+            who.add(m["d"])
+        for d in who:
+            notes[d].append(m)
+    return notes
+
+
+def why(notes):
+    texts = [m["text"].upper() for m in notes]
+    if any("BLACK AND ORANGE" in t for t in texts):
+        return "black and orange flag (damage)"
+    if any("COLLISION" in t for t in texts):
+        return "involved in a collision"
+    if any(PENALTY.search(t) and "NO FURTHER" not in t for t in texts):
+        return "penalty"
+    if any("INCIDENT" in t for t in texts):
+        return "incident noted by race control"
+    return None
+
+
+def season_page(year, weeks, race, quali, both, names, spread):
+    ws = [w for w in weeks if w["year"] == year]
+    if not ws:
+        return None
+    lap = statistics.median(w["typical"] for w in ws if w["typical"]) if any(w["typical"] for w in ws) else 90
+    sec = lambda pct: pct / 100 * lap
+    cars_w = {wk["key"][1]: wk for wk in race.weeks if wk["key"][0] == year}
+    # cars, weekend by weekend, as a gap to the best car
+    weekly = defaultdict(dict)
+    profiles, team_of, drivers_of = [], {}, defaultdict(set)
+    fails, stops = defaultdict(int), defaultdict(list)
+    for w in ws:
+        rd = w["rnd"]["round"]
+        team = {x["d"]: x["c"] for x in w["rnd"]["results"]}
+        for d, c in team.items():
+            drivers_of[c].add(d)
+        qc = {c: v for (y, r_, c), v in quali["car"].items() if y == year and r_ == rd}
+        rc = cars_w[rd]["car"] if rd in cars_w else {}
+        trap = (speed.load(year, rd) or {}).get("trap", {})
+        for c in set(qc) | set(rc):
+            row = {"round": rd}
+            if c in qc:
+                row["q"] = round(qc[c] - min(qc.values()), 3)
+            if c in rc:
+                row["r"] = round(rc[c] - min(rc.values()), 3)
+            if c in trap:
+                row["kmh"] = trap[c]
+            if rd in cars_w:
+                row["wear"] = cars_w[rd]["extra"].get(c)
+            weekly[c][rd] = row
+        if w["side"]:
+            profiles.append(carprofile.weekend(w["side"]["traces"], team))
+        notes = control_notes(w["side"], w["rnd"]["results"])
+        for x in w["rnd"]["results"]:
+            if not str(x.get("text", "")).isdigit() and x.get("status") not in ("Did not start", "Disqualified", "Withdrew"):
+                last = x.get("laps") or 0
+                if not any(m.get("lap") and abs(m["lap"] - last) <= 2 and ("INCIDENT" in m["text"].upper() or "COLLISION" in m["text"].upper())
+                           for m in notes.get(x["d"], [])):
+                    fails[x["c"]] += 1
+        try:
+            laps = store.read_json(store.ROOT / "laps" / str(year) / f"{rd}.json")
+            for p in laps.get("pits") or []:
+                if len(p) > 3 and p[3] and p[3] < 40000 and p[0] in team:
+                    stops[team[p[0]]].append(p[3] / 1000)
+        except FileNotFoundError:
+            pass
+    prof = carprofile.season(profiles)
+    best_stop = min((statistics.median(v) for v in stops.values() if len(v) >= 5), default=None)
+    cars = []
+    for c, rows in weekly.items():
+        qs = [v["q"] for v in rows.values() if "q" in v]
+        rs = [v["r"] for v in rows.values() if "r" in v]
+        if len(qs) < max(3, len(ws) * 0.4):
+            continue
+        wear = [v["wear"] for v in rows.values() if v.get("wear") is not None]
+        p = prof.get(c, {})
+        row = {"id": c, "team": names.team(c),
+               "quali": round(sec(statistics.median(qs)), 3),
+               "race": round(sec(statistics.median(rs)), 3) if len(rs) >= 3 else None,
+               "wear": round(sec(statistics.mean(wear)) * 10, 3) if wear else None,
+               "failures": fails[c],
+               "stop": round(statistics.median(stops[c]) - best_stop, 2) if best_stop and len(stops[c]) >= 5 else None,
+               "profile": {k: p.get(k) for k in ("top", "power", "traction", "slow", "medium", "fast")},
+               "weeks": [{k: v for k, v in r.items() if k != "wear"} for _, r in sorted(rows.items())]}
+        row["pace"] = round((row["quali"] + row["race"]) / 2, 3) if row["race"] is not None else row["quali"]
+        cars.append(row)
+    cars.sort(key=lambda c: c["pace"])
+    for i, c in enumerate(cars):
+        c["rank"] = i + 1
+    # top speed: the fastest car's own figure, everyone else against it on the same weekends
+    if cars:
+        ref = {w["round"]: w["kmh"] for w in cars[0]["weeks"] if "kmh" in w}
+        for c in cars:
+            diffs = [w["kmh"] - ref[w["round"]] for w in c["weeks"] if "kmh" in w and w["round"] in ref]
+            c["trap"] = round(trimmed(diffs), 1) if len(diffs) >= 3 else None
+        if len(ref) >= 3:
+            cars[0]["kmh"] = round(trimmed(list(ref.values())), 1)
+        for c in cars:
+            for w in c["weeks"]:
+                w.pop("kmh", None)
+    # profile ranks, 1 is best
+    for key in ("top", "power", "traction", "slow", "medium", "fast", "wear", "stop"):
+        val = (lambda c: c["profile"].get(key)) if key in carprofile.KEYS else (lambda c: c.get(key))
+        have = [c for c in cars if val(c) is not None]
+        have.sort(key=lambda c: -val(c) if key in carprofile.KEYS else val(c))
+        for i, c in enumerate(have):
+            c.setdefault("ranks", {})[key] = i + 1
+    rank = {c["id"]: c["rank"] for c in cars}
+    for c in cars:
+        c["drivers"] = sorted({names.driver(d) for d in drivers_of[c["id"]] if (year, d) in both})
+
+    # drivers
+    weeks_of, team_count = defaultdict(int), defaultdict(lambda: defaultdict(int))
+    start_gain, over, pens, flagged = defaultdict(list), defaultdict(list), defaultdict(int), defaultdict(list)
+    for w in ws:
+        rd = w["rnd"]["round"]
+        res = w["rnd"]["results"]
+        team = {x["d"]: x["c"] for x in res}
+        notes = control_notes(w["side"], res)
+        for d, ms in notes.items():
+            # a penalty is announced once, "10 SECOND TIME PENALTY FOR CAR 18 (STR) - ..."
+            pens[d] += sum(1 for m in ms if PENALTY.search(m["text"]) and " FOR CAR" in m["text"].upper()
+                           and "SERVED" not in m["text"].upper())
+        for x in res:
+            team_count[x["d"]][x["c"]] += 1
+        try:
+            laps = store.read_json(store.ROOT / "laps" / str(year) / f"{rd}.json")["drivers"]
+        except FileNotFoundError:
+            laps = {}
+        for x in res:
+            if x.get("grid") and x["d"] in laps and laps[x["d"]]:
+                start_gain[x["d"]].append(x["grid"] - laps[x["d"]][0][0])
+        if rd in cars_w:
+            wk = cars_w[rd]
+            mine = {}
+            for x in res:
+                key = (year, rd, x["d"])
+                if key in race.inc and x["c"] in wk["car"]:
+                    weeks_of[x["d"]] += 1
+                    mine[x["d"]] = wk["car"][x["c"]] + race.drv.get((year, x["d"]), 0) + race.inc[key]
+                    if race.inc_u[key] < 0.5:
+                        flagged[x["d"]].append({"round": rd, "race": w["rnd"].get("name", ""),
+                                                "why": why(notes.get(x["d"], [])) or "no cause reported, read as a one-off",
+                                                "off": round(sec(race.inc[key]), 3)})
+            # what was set aside on evidence: the radio, or a black and orange flag
+            said = {"damage": "team radio: damage", "failure": "team radio: a failure", "orders": "team radio: team orders"}
+            for d, fl in ((w["radio"] or {}).get("flags") or {}).items():
+                for f in fl:
+                    if d in team:
+                        flagged[d].append({"round": rd, "race": w["rnd"].get("name", ""), "why": said[f["kind"]] + (
+                            ", race left out" if f["kind"] != "orders" else f", laps from {f['lap']} left out"), "off": None})
+            for d, lap in laptime.damaged((w["side"] or {}).get("control", {}).get("race")).items():
+                if d in team and not any(f["round"] == rd and f["off"] is None for f in flagged[d]):
+                    flagged[d].append({"round": rd, "race": w["rnd"].get("name", ""),
+                                       "why": f"black and orange flag, laps from {lap} left out", "off": None})
+            qpos = {q["d"]: q.get("pos") for q in w["rnd"].get("quali") or []}
+            done = [x for x in res if str(x.get("text", "")).isdigit() and x["d"] in mine]
+            for x in done:
+                g, qp = x.get("grid"), qpos.get(x["d"])
+                if g == 0 or (g and qp and g - qp >= 3):
+                    continue
+                rivals = [o for o in done if o["c"] != x["c"]]
+                should = sum(mine[o["d"]] < mine[x["d"]] for o in rivals)
+                did = sum(int(o["text"]) < int(x["text"]) for o in rivals)
+                over[x["d"]].append(should - did)
+    rows = []
+    for (y, d), (v, var) in both.items():
+        if y != year or weeks_of[d] < MIN_WEEKS:
+            continue
+        c = max(team_count[d], key=team_count[d].get)
+        lo, hi = v - Z80 * var ** 0.5, v + Z80 * var ** 0.5
+        grade = lambda x: max(1, min(99, round(100 * phi(-x / spread))))
+        qv = quali["drv"].get((y, d))
+        rows.append({"id": d, "name": names.driver(d), "teamId": c, "team": names.team(c), "carRank": rank.get(c),
+                     "weeks": weeks_of[d],
+                     "pace": round(-sec(v), 3), "low": round(-sec(hi), 3), "high": round(-sec(lo), 3),
+                     "grade": grade(v), "gradeLow": grade(hi), "gradeHigh": grade(lo),
+                     "quali": round(-sec(qv), 3) if qv is not None else None,
+                     "race": round(-sec(race.drv[(y, d)]), 3),
+                     "start": round(statistics.mean(start_gain[d]), 2) if len(start_gain[d]) >= 4 else None,
+                     "over": round(statistics.mean(over[d]), 2) if len(over[d]) >= 4 else None,
+                     "penalties": pens[d],
+                     "flagged": sorted(flagged[d], key=lambda f: f["round"])})
+    rows.sort(key=lambda r: -r["pace"])
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1
+        if r["carRank"]:
+            # two drivers to a car: the 3rd best car should give about the 5th or 6th best driver
+            r["beat"] = round(2 * r["carRank"] - 0.5 - r["rank"])
+    model = {"lapScatter": round(sec(race.sigma2 ** 0.5), 3), "weekendSwing": round(sec(race.tau2 ** 0.5), 3),
+             "yearToYear": round(sec(race.omega2 ** 0.5), 3), "driverSpread": round(sec(spread), 3),
+             "traffic": [round(sec(race.traffic[1]), 3), round(sec(race.traffic[2]), 3)],
+             "tails": {"laps": race.nu_lap, "weekends": race.nu_week}}
+    return {"year": year, "method": "model", "races": len(ws), "lap": round(lap, 1), "cars": cars, "drivers": rows,
+            "model": model}
+
+
+def fingerprint(weeks):
+    h = hashlib.sha256()
+    for w in weeks:
+        h.update(json.dumps([w["year"], w["rnd"]["round"], len(w["laps"]), sorted(w["quali"].items()),
+                             [(x["d"], x.get("text")) for x in w["rnd"]["results"]], bool(w["side"]),
+                             (w["radio"] or {}).get("flags")]).encode())
+    return h.hexdigest()
 
 
 def build(seasons, names, out):
-    raw, field = observations(seasons)
-    if not raw:
+    weeks = collect(seasons)
+    folder = out / "ratings"
+    if not any(w["laps"] for w in weeks):
         return False
-    by_year = defaultdict(list)
-    for o in raw:
-        by_year[o[0]].append(o[3])
-    spread = {y: (statistics.mean(v), statistics.pstdev(v) or 1) for y, v in by_year.items()}
-    obs = [(y, c, d, (s - spread[y][0]) / spread[y][1] * 0.25 + 0.5) for y, c, d, s in raw]
-    car, drv, form, by_car, by_form = fit(obs)
-
-    # model units back to grid places for that season
-    def places(y, v):
-        return round(v / 0.25 * spread[y][1] * (field[y] - 1), 2)
-
-    # 2003 on: cars on pure pace, drivers from lap times
-    weeks = pace.weekends(seasons)
-    fitted = pace.drivers(seasons)[0]
-    pace_pages = {}
-    for s in seasons:
-        if s["year"] >= pace.FIRST:
-            page = pace.season(s, weeks, fitted, names)
-            if page:
-                pace_pages[s["year"]] = page
-
-    changed, years, careers = False, [], defaultdict(list)
-    teams_of = defaultdict(lambda: defaultdict(int))
-    for y, c, d, _ in obs:
-        teams_of[(y, d)][c] += 1
-    for y in sorted(by_year):
-        cars = sorted(((v, c) for (yy, c), v in car.items() if yy == y), key=lambda x: -x[0])
-        rank = {c: i + 1 for i, (_, c) in enumerate(cars)}
-        rows = []
-        for (yy, d), idx in by_form.items():
-            if yy != y or len(idx) < MIN_STARTS:
-                continue
-            c = max(teams_of[(y, d)], key=teams_of[(y, d)].get)
-            value = places(y, drv[d] + form[(y, d)])
-            rows.append({"id": d, "name": names.driver(d), "team": names.team(c), "teamId": c,
-                         "carRank": rank[c], "rating": value, "starts": len(idx)})
-            if y not in pace_pages:
-                careers[d].append((value, y, c, len(idx)))
-        rows.sort(key=lambda r: -r["rating"])
-        for i, r in enumerate(rows):
-            r["rank"] = i + 1
-            # two drivers to a car: the 3rd best car should give about the 5th or 6th best driver
-            r["beat"] = round(2 * r["carRank"] - 0.5 - r["rank"])
-        laps = pace_pages.get(y)
-        if laps:
-            changed |= store.write_json(out / "ratings" / f"{y}.json", laps)
+    stamp = fingerprint(weeks)
+    try:
+        if store.read_json(folder / "state.json").get("inputs") == stamp:
+            return False
+    except FileNotFoundError:
+        pass
+    race, quali = fit_all(weeks)
+    both = combine(race, quali)
+    spread = statistics.pstdev(v for v, _ in both.values()) or 0.1
+    changed, years = False, []
+    for y in sorted({w["year"] for w in weeks}):
+        page = season_page(y, weeks, race, quali, both, names, spread)
+        if page and page["drivers"]:
+            changed |= store.write_json(folder / f"{y}.json", page)
             years.append(y)
-            continue
-        page = {"year": y, "method": "model", "field": round(field[y], 1),
-                "cars": [{"id": c, "team": names.team(c), "rank": i + 1, "places": places(y, v),
-                          "drivers": sorted({names.driver(obs[k][2]) for k in by_car[(y, c)]})}
-                         for i, (v, c) in enumerate(cars)],
-                "drivers": rows}
-        changed |= store.write_json(out / "ratings" / f"{y}.json", page)
-        years.append(y)
-    changed |= store.write_json(out / "ratings" / "index.json", {"years": sorted(years, reverse=True)})
-
-    # careers from 2003 on are read from lap times, in seconds a lap
-    for y, page in pace_pages.items():
-        for r in page["drivers"]:
-            careers[r["id"]].append((r["pace"], y, r["teamId"], r["starts"]))
-    eras = []
-    for lo, hi in ERAS:
-        rows = []
-        for d, seas in careers.items():
-            mine = [x for x in seas if lo <= x[1] <= hi]
-            if len(mine) < 3:
-                continue
-            best = sorted(mine, reverse=True)[:3]
-            starts = sum(x[3] for x in mine)
-            rows.append({"id": d, "name": names.driver(d),
-                         "peak": round(sum(x[0] for x in best) / 3, 2),
-                         "career": round(sum(x[0] * x[3] for x in mine) / starts, 2),
-                         "best": {"year": best[0][1], "team": names.team(best[0][2]), "rating": best[0][0]},
-                         "seasons": len(mine), "from": min(x[1] for x in mine), "to": max(x[1] for x in mine)})
-        rows.sort(key=lambda r: -r["peak"])
-        eras.append({"from": lo, "to": hi if hi < 9999 else None, "unit": "laps" if lo >= pace.FIRST else "places", "drivers": rows[:40]})
-    changed |= store.write_json(out / "ratings" / "all-time.json", {"eras": eras})
+    changed |= store.write_json(folder / "index.json", {"years": sorted(years, reverse=True)})
+    # seasons that aren't rated any more go
+    for f in folder.glob("*.json"):
+        if f.stem not in {str(y) for y in years} | {"index", "state"}:
+            f.unlink()
+            changed = True
+    store.write_json(folder / "state.json", {"inputs": stamp})
     return changed

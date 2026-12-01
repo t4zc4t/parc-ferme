@@ -2,7 +2,7 @@
 
 A one-stop site for Grand Prix racing data. Standings, driver records, race data and studies on the questions fans keep arguing about, all in one place.
 
-I'm building it one feature at a time. Right now the homepage has the driver and team standings, the last race result and a countdown to the next session, the schedule page has every session of every weekend in your own time zone, and every driver on this year's grid has a page with their career numbers, how they finished each season, and the battle with their teammate this year. The compare page puts any two drivers since 1950 side by side, careers, title finishes by season, and every race they had against each other or as teammates. The race explorer has every Grand Prix since 1950, with a lap chart, gaps and lap times from 1996 and tyre strategies, safety cars and weather from 2023. Every race from 2026 also has a replay: each car on the real track, second by second, with a live timing tower, the lap chart as the timeline, and what the data says once the flag drops. The questions page answers eleven things people ask about the current era, like whether Antonelli will be the youngest champion or whether Hamilton's move to Ferrari worked, and the answers update after every race. The studies page has the longer reads, how much the car decides compared with the driver, and how retirements almost vanished from racing. The car or driver page ranks the cars of every season on pure pace, best qualifying lap and clean race pace as a gap to the quickest car weekend by weekend, with top speed and retirements next to it, and grades every driver with the car taken out, from lap times against everyone they've been teammates with, places made up and their own crashes. Before 2003, where there are no reliable lap times, it does the same from grids and results. The schedule can also go straight into Google, Apple or Outlook calendars and keeps itself up to date there. The pages link into each other, so a result leads to its race, a driver to their rivals, and so on.
+I'm building it one feature at a time. Right now the homepage has the driver and team standings, the last race result and a countdown to the next session, the schedule page has every session of every weekend in your own time zone, and every driver on this year's grid has a page with their career numbers, how they finished each season, and the battle with their teammate this year. The compare page puts any two drivers since 1950 side by side, careers, title finishes by season, and every race they had against each other or as teammates. The race explorer has every Grand Prix since 1950, with a lap chart, gaps and lap times from 1996 and tyre strategies, safety cars and weather from 2023. Every race from 2026 also has a replay: each car on the real track, second by second, with a live timing tower, the lap chart as the timeline, and what the data says once the flag drops. The questions page answers eleven things people ask about the current era, like whether Antonelli will be the youngest champion or whether Hamilton's move to Ferrari worked, and the answers update after every race. The studies page has the longer reads, how much the car decides compared with the driver, and how retirements almost vanished from racing. The car or driver page covers every season since 2023 with one model fitted over every racing lap and qualifying run: each lap is the car that weekend, plus the driver that season, plus fuel, tyre compound and age, traffic, anything that went on that weekend and lap to lap scatter, all fitted at once with heavy-tailed spreads so damage, failures and team orders count for as little as the numbers say they should. Cars get an engineering profile from telemetry of every fastest qualifying lap (top speed, power, traction, slow, medium and fast corners), plus tyre wear, pit stops and failures, and drivers get a grade with a range showing how sure it is. Race control messages mark damage and penalties, and the published team radio is turned into text by a small speech model to catch damage, failures and team orders, keeping only what it finds, never the words. Seasons before 2023 don't have the data, so they aren't rated. `pipeline/rating_study.py` checks the model on made-up seasons with known answers and on weekends it never saw. The schedule can also go straight into Google, Apple or Outlook calendars and keeps itself up to date there. The pages link into each other, so a result leads to its race, a driver to their rivals, and so on.
 
 ## How the data stays up to date
 
@@ -58,8 +58,12 @@ pipeline/
   questions.py  the questions page, worked out from the store after every update
   studies.py    the studies page, from every season in the store
   practice.py   practice and sprint qualifying times from OpenF1, 2023 on
-  ratings.py    car or driver before 2003, from grids and results, and the all-time lists
-  pace.py       car pace and driver grades from lap times, 2003 on
+  ratings.py    the car or driver page, 2023 on
+  laptime.py    the lap-time model behind it: car, driver, fuel, tyres, traffic and incidents
+  carprofile.py what each car is good at, from qualifying telemetry
+  trackside.py  race control messages and fastest-lap telemetry from OpenF1, 2023 on
+  radio.py      team radio read for damage, failures and team orders, 2023 on
+  rating_study.py  how the model is checked, run by hand
   speed.py      qualifying speed trap readings from OpenF1, 2023 on
   maps.py       circuit outlines from open map data, for tracks with no replay
   replay.py     race replays from OpenF1 car positions, 2026 on
@@ -75,6 +79,7 @@ site/assets/    styles, scripts and icon
   backfill.yml  run by hand to fill the archive
   backup.yml    monthly copy of the full database dump
   racedata.yml  after each backup, rebuilds the lap charts and fills in OpenF1 data
+  radio.yml     once a day, reads the team radio of new races
 worker/
   timer.js      Cloudflare Worker cron that starts update.yml
 ```
