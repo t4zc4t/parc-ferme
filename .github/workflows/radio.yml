@@ -1,10 +1,9 @@
 name: Team radio
 
 # reads the published team radio of new races for damage, failures and team orders.
-# needs a speech model, so it runs on its own once a day rather than in the 10 minute updater
+# needs a speech model, so it runs on its own rather than in the 10 minute updater. F1's
+# radio server turns away GitHub's runners, so for now it's only started by hand
 on:
-  schedule:
-    - cron: "41 6 * * *"
   workflow_dispatch:
 
 permissions: {}

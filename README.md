@@ -79,7 +79,7 @@ site/assets/    styles, scripts and icon
   backfill.yml  run by hand to fill the archive
   backup.yml    monthly copy of the full database dump
   racedata.yml  after each backup, rebuilds the lap charts and fills in OpenF1 data
-  radio.yml     once a day, reads the team radio of new races
+  radio.yml     run by hand, reads the team radio of new races
 worker/
   timer.js      Cloudflare Worker cron that starts update.yml
 ```

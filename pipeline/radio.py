@@ -109,8 +109,9 @@ def race(year, rnd):
         try:
             kinds = found(listen(c["recording_url"]))
         except Exception as err:
-            print(f"{year} round {rnd['round']}: a clip failed, {err}")
-            continue
+            # a race only counts as read when every clip was, so a failed download is tried again
+            print(f"{year} round {rnd['round']}: a clip failed, {err}, will try the race again")
+            return False
         if not kinds:
             continue
         t = when(c["date"])
