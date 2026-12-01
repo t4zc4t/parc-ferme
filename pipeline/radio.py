@@ -17,6 +17,8 @@ so a match next to "no" or "any" ("any damage?", "no damage") doesn't count.
 Needs faster-whisper and ffmpeg, which only the radio workflow installs; everything else
 in the pipeline runs without them.
 """
+import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -33,14 +35,25 @@ import trackside  # noqa: E402
 
 FIRST = 2023
 MODEL = "tiny.en"
+# only about the driver's own car: "we have damage", "there is massive damage", "damage on the
+# floor", "I've lost power", "box to retire". Damage to someone else, debris on the track and
+# "damage limitation" don't count
+CAR = r"(car|floor|front wing|rear wing|wing|sidepod|diffuser|endplate|bodywork)"
 KINDS = {
-    "damage": re.compile(r"\b(damage[sd]?|debris|puncture|front wing (is )?(gone|broken|damaged)|floor (is )?(gone|broken|damaged))\b"),
-    "failure": re.compile(r"\b(lost (all )?(power|drive)|no (power|drive)|engine (problem|issue|failure)|gearbox (problem|issue)"
-                          r"|brake (problem|issue|failure)|retire the car|stop the car|box to retire)\b"),
-    "orders": re.compile(r"\b(hold (your )?(position|station)|let (him|her|[a-z]+) (by|through|past)|swap (positions|places|the cars)"
-                         r"|don'?t (attack|fight|race) (him|each other|[a-z]+)|give (the |that )?(position|place) back)\b"),
+    "damage": re.compile(r"\b((we|you|i)('ve| have)?( got)? (some |a lot of |big |heavy |massive |significant )?damage"
+                         r"|there('s| is) (some |a lot of |big |heavy |massive |significant )?damage"
+                         r"|damage (on|to) (the |your |our )?" + CAR + r"\b"
+                         r"|" + CAR + r" (is |looks )?(gone|broken|damaged|hanging off)"
+                         r"|(we|you|i)('ve| have)?( got)? a puncture)"),
+    "failure": re.compile(r"\b((we|you|i)('ve| have)? (lost|got no) (all )?(power|drive|the engine|the gearbox)"
+                          r"|(engine|gearbox|hydraulics?|brake|power unit) (problem|issue|failure)"
+                          r"|retire the car|stop the car|box to retire)\b"),
+    "orders": re.compile(r"\b(hold (your )?(position|station)|swap (positions|places|the cars)"
+                         r"|don'?t (attack|fight|race) (him|each other)|let (him|her) (by|through|past)"
+                         r"|give (the |that )?(position|place) back)\b"),
 }
-NOT = re.compile(r"\b(no|any|not|zero|without)\s+(\w+\s+)?$")
+NOT = re.compile(r"\b(no|any|not|zero|without|limit\w*)\s+(\w+\s+)?$")
+ELSE = re.compile(r"\b(ahead|behind|in front|other cars?|cars|on (the )?track|limitation|turn \d+|their|his)\b")
 _model = None
 
 
@@ -60,17 +73,35 @@ def load(year, rnd):
 
 
 def found(text):
-    """the kinds a clip's text mentions, skipping "no damage", "any damage?" and the like"""
+    """the kinds a clip's text mentions, skipping "no damage", "any damage?", damage someone
+    else has, and the like"""
     text = text.lower()
     out = set()
     for kind, rx in KINDS.items():
         for m in rx.finditer(text):
-            if not NOT.search(text[max(0, m.start() - 20):m.start()]):
-                out.add(kind)
+            before = text[max(0, m.start() - 20):m.start()]
+            near = text[max(0, m.start() - 30):m.end() + 30]
+            if NOT.search(before) or (kind == "damage" and ELSE.search(near)):
+                continue
+            out.add(kind)
     return out
 
 
 def listen(url):
+    """the clip's words; kept on this machine only (PF_RADIO_CACHE), never published"""
+    cache = os.environ.get("PF_RADIO_CACHE")
+    if cache:
+        f = Path(cache) / (hashlib.sha1(url.encode()).hexdigest() + ".txt")
+        if f.exists():
+            return f.read_text()
+        text = hear(url)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+        return text
+    return hear(url)
+
+
+def hear(url):
     global _model
     import numpy
     from faster_whisper import WhisperModel
@@ -105,10 +136,15 @@ def race(year, rnd):
         if lap.get("date_start") and lap.get("driver_number") in numbers:
             starts.setdefault(numbers[lap["driver_number"]], []).append((when(lap["date_start"]), lap["lap_number"]))
     flags = {}
+    finish = max((x.get("laps") or 0 for x in rnd["results"]), default=0)
     for c in clips:
         d = numbers.get(c.get("driver_number"))
         if not d or not c.get("recording_url"):
             continue
+        t = when(c["date"])
+        lap = max((n for s, n in starts.get(d, []) if s <= t), default=None)
+        if lap is None or lap >= finish:
+            continue            # before the start or after the flag, the race is decided
         try:
             kinds = found(listen(c["recording_url"]))
         except Exception as err:
@@ -117,8 +153,6 @@ def race(year, rnd):
             return False
         if not kinds:
             continue
-        t = when(c["date"])
-        lap = max((n for s, n in starts.get(d, []) if s <= t), default=None)
         for kind in sorted(kinds):
             mine = flags.setdefault(d, {})
             # the first time each thing comes up is the one that matters
