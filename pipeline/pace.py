@@ -9,7 +9,9 @@ are shown next to it.
 The driver: every weekend's lap-time gap is read as car plus driver plus that season's form,
 fitted over every season since 2003 at once. Teammates share a car and drivers change
 teams, so beating a teammate counts for as much as that teammate has shown against everyone
-else. The grade adds places made up on where the car's pace said they'd finish, and
+else. Qualifying is read in the session both drivers last set a time in, races on the laps
+both cars ran, and one weekend can't move the split between teammates by more than CAP, so
+damage, a failure or a bad session for one of them doesn't hand the other a free win. The grade adds places made up on where the car's pace said they'd finish, and
 retirements from their own crash or spin.
 """
 import statistics
@@ -25,6 +27,9 @@ DRIVER_PULL = 30.0
 SEASON_PULL = 15.0
 # what the grade is made of, out of 1
 WEIGHTS = {"pace": 0.7, "over": 0.2, "errors": 0.1}
+# most teammates are within 0.3% a lap of each other, nine weekends in ten within 1%; past
+# that it's nearly always damage, a failure or a session gone wrong, so a weekend counts as 1% at most
+CAP = 1.0
 OWN_FAULT = {"Accident", "Spun off"}
 CAR_FAULT = {"Engine", "Gearbox", "Hydraulics", "Brakes", "Suspension", "Power Unit", "Electrical", "Transmission",
              "Mechanical", "Oil leak", "Driveshaft", "Fuel pressure", "Clutch", "Power loss", "Electronics", "Overheating",
@@ -57,26 +62,79 @@ def quali_laps(rnd):
     return best
 
 
-def race_pace(year, rnd):
-    """driver -> typical clean lap in seconds, from the stored lap times"""
+def quali_gaps(rnd):
+    """driver -> % off the quickest lap of the last session they set a time in,
+    so a Q1 exit isn't held against a Q3 lap on a faster track"""
+    fastest = {}
+    for k in ("q1", "q2", "q3"):
+        ts = [t for t in (secs(q.get(k)) for q in rnd["quali"]) if t]
+        if ts:
+            fastest[k] = min(ts)
+    out = {}
+    for q in rnd["quali"]:
+        for k in ("q3", "q2", "q1"):
+            t = secs(q.get(k))
+            if t and k in fastest:
+                out[q["d"]] = gap(t, fastest[k])
+                break
+    return out
+
+
+LAPS = {}
+
+
+def clean_laps(year, rnd):
+    """driver -> {lap: seconds} with lap 1, pit laps, safety cars and traffic taken out"""
+    key = (year, rnd["round"])
+    if key in LAPS:
+        return LAPS[key]
     try:
         laps = store.read_json(store.ROOT / "laps" / str(year) / f"{rnd['round']}.json")
     except FileNotFoundError:
+        LAPS[key] = {}
         return {}
     pitted = defaultdict(set)
     for p in laps.get("pits") or []:
         pitted[p[0]].update({p[1], p[1] + 1})      # the lap in and the lap out
     out = {}
     for d, rows in laps["drivers"].items():
-        times = [ms / 1000 for n, (_, ms) in enumerate(rows, 1) if ms and n > 1 and n not in pitted[d]]
+        times = {n: ms / 1000 for n, (_, ms) in enumerate(rows, 1) if ms and n > 1 and n not in pitted[d]}
         if len(times) < 10:
             continue
-        quick = min(times)
+        quick = min(times.values())
         # safety cars, traffic and slow laps sit well off a driver's own pace
-        clean = sorted(t for t in times if t < quick * 1.07)
+        out[d] = {n: t for n, t in times.items() if t < quick * 1.07}
+    LAPS[key] = out
+    return out
+
+
+def race_pace(year, rnd):
+    """driver -> typical clean lap in seconds"""
+    out = {}
+    for d, laps in clean_laps(year, rnd).items():
+        clean = sorted(laps.values())
         if len(clean) >= 8:
             out[d] = statistics.median(clean[: max(8, len(clean) // 2)])
     return out
+
+
+def side_by_side(year, rnd, a, b):
+    """% a was off b on the laps both ran clean, same fuel and same track; None under 10 laps"""
+    la, lb = clean_laps(year, rnd).get(a, {}), clean_laps(year, rnd).get(b, {})
+    both = set(la) & set(lb)
+    if len(both) < 10:
+        return None
+    return statistics.median(gap(la[n], lb[n]) for n in both)
+
+
+def capped(a, b):
+    """a teammate pair's two gaps with the split between them held to CAP"""
+    split = a - b
+    if abs(split) <= CAP:
+        return a, b
+    mid = (a + b) / 2
+    half = CAP / 2 if split > 0 else -CAP / 2
+    return mid + half, mid - half
 
 
 def weekends(seasons):
@@ -167,20 +225,43 @@ def cars(year, weeks):
     return out, order, lap
 
 
+def weekend_parts(y, r, rp):
+    """driver -> [qualifying gap, race gap] in % for one weekend, teammate splits capped"""
+    qg = quali_gaps(r)
+    tr = min(rp.values()) if rp else None
+    team = defaultdict(list)
+    for x in r["results"]:
+        team[x["c"]].append(x["d"])
+    parts = defaultdict(list)
+    for c, ds in team.items():
+        q = {d: qg[d] for d in ds if d in qg and qg[d] < 5}
+        if len(ds) == 2 and len(q) == 2:
+            a, b = ds
+            q[a], q[b] = capped(q[a], q[b])
+        race = {}
+        if tr:
+            race = {d: gap(rp[d], tr) for d in ds if d in rp and gap(rp[d], tr) < 5}
+            if len(ds) == 2 and len(race) == 2:
+                a, b = ds
+                split = side_by_side(y, r, a, b)
+                mid = (race[a] + race[b]) / 2
+                if split is not None:
+                    race[a], race[b] = mid + split / 2, mid - split / 2
+                race[a], race[b] = capped(race[a], race[b])
+        for d in ds:
+            for part in (q, race):
+                if d in part:
+                    parts[d].append(part[d])
+    return parts
+
+
 def drivers(seasons):
     """(year, driver) -> pace over an average driver in the same car, in % of a lap"""
     obs = []
     for y, r, q, rp in weekends(seasons):
         team = {x["d"]: x["c"] for x in r["results"]}
-        tq, tr = min(q.values()), (min(rp.values()) if rp else None)
-        for d, c in team.items():
-            parts = []
-            if d in q and gap(q[d], tq) < 5:
-                parts.append(gap(q[d], tq))
-            if tr and d in rp and gap(rp[d], tr) < 5:
-                parts.append(gap(rp[d], tr))
-            if parts:
-                obs.append((y, c, d, -sum(parts) / len(parts)))     # higher is better
+        for d, parts in weekend_parts(y, r, rp).items():
+            obs.append((y, team[d], d, -sum(parts) / len(parts)))     # higher is better
     if not obs:
         return {}, {}, []
     car, drv, form, by_car, by_form = ratings.fit(obs, DRIVER_PULL, SEASON_PULL)
@@ -211,12 +292,14 @@ def season(s, weeks, fitted, names):
             if len(ds) != 2:
                 continue
             a, b = ds
-            if a in q and b in q and abs(gap(q[a], q[b])) < 3:
-                mate_q[a].append(gap(q[a], q[b]))
-                mate_q[b].append(gap(q[b], q[a]))
-            if a in rp and b in rp and abs(gap(rp[a], rp[b])) < 3:
-                mate_r[a].append(gap(rp[a], rp[b]))
-                mate_r[b].append(gap(rp[b], rp[a]))
+            qg = quali_gaps(r)
+            if a in qg and b in qg and abs(qg[a] - qg[b]) < 3:
+                mate_q[a].append(qg[a] - qg[b])
+                mate_q[b].append(qg[b] - qg[a])
+            split = side_by_side(y, r, a, b)
+            if split is not None and abs(split) < 3:
+                mate_r[a].append(split)
+                mate_r[b].append(-split)
         # places made up on the car, counted among the cars that finished so others' failures hand out nothing
         pace_order = order.get(r["round"], {})
         done = [x for x in r["results"] if str(x.get("text", "")).isdigit() and x["c"] in pace_order]
@@ -241,13 +324,20 @@ def season(s, weeks, fitted, names):
                      "starts": n, "pace": round(fitted[(year, d)] / 100 * lap, 3),
                      "quali": round(statistics.median(mate_q[d]), 3) if len(mate_q[d]) >= 4 else None,
                      "race": round(statistics.median(mate_r[d]), 3) if len(mate_r[d]) >= 4 else None,
-                     "over": round(statistics.mean(over[d]), 2) if len(over[d]) >= 4 else None,
+                     "over": round(trimmed(over[d]), 2) if len(over[d]) >= 4 else None,
                      "errors": errors[d] if causes else None})
     grade(rows)
     for c in table:
         c["team"] = names.team(c["id"])
         c["drivers"] = sorted({names.driver(x["id"]) for x in rows if x["teamId"] == c["id"]})
     return {"year": year, "method": "pace", "races": len(order), "lap": round(lap, 1), "causes": causes, "cars": table, "drivers": rows}
+
+
+def trimmed(v):
+    """average without the best and worst tenth, so a race wrecked by someone else doesn't count"""
+    v = sorted(v)
+    k = len(v) // 10
+    return statistics.mean(v[k:len(v) - k])
 
 
 def grade(rows):

@@ -279,6 +279,23 @@ class Calendar(unittest.TestCase):
         self.assertEqual(pages.ics_text(r"a, b; c\d"), r"a\, b\; c\\d")
 
 
+class Teammates(unittest.TestCase):
+    """one bad weekend for a teammate shouldn't make the other look better than they are"""
+    def test_split_is_capped(self):
+        import pace
+        self.assertEqual(pace.capped(0.2, 0.5), (0.2, 0.5))
+        self.assertEqual(pace.capped(0.0, 3.0), (1.0, 2.0))
+
+    def test_quali_read_in_the_same_session(self):
+        import pace
+        rnd = {"quali": [{"d": "a", "q1": "1:20.000", "q2": "1:19.500", "q3": "1:19.000"},
+                         {"d": "b", "q1": "1:20.100", "q2": "1:19.600", "q3": ""},
+                         {"d": "c", "q1": "1:20.000", "q2": "1:19.500", "q3": "1:19.100"}]}
+        g = pace.quali_gaps(rnd)
+        self.assertAlmostEqual(g["b"], (79.6 - 79.5) / 79.5 * 100)
+        self.assertEqual(g["a"], 0)
+
+
 class Ratings(unittest.TestCase):
     """the car and driver split has to agree with history people know"""
     @classmethod
