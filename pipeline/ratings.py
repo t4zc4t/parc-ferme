@@ -50,24 +50,29 @@ def observations(seasons):
     return out, {y: statistics.mean(v) for y, v in field.items()}
 
 
-def fit(obs, driver_pull=None, season_pull=None):
+def fit(obs, driver_pull=None, season_pull=None, car_pull=None, weights=None):
     """car, driver and season form, by backfitting each part on what the other two leave"""
     dp = DRIVER_PULL if driver_pull is None else driver_pull
     sp = SEASON_PULL if season_pull is None else season_pull
-    mean = sum(o[3] for o in obs) / len(obs)
+    cp = CAR_PULL if car_pull is None else car_pull
+    w = weights or [1.0] * len(obs)
+    mean = sum(o[3] * w[i] for i, o in enumerate(obs)) / sum(w)
     car, drv, form = defaultdict(float), defaultdict(float), defaultdict(float)
     by_car, by_drv, by_form = defaultdict(list), defaultdict(list), defaultdict(list)
     for i, (y, c, d, _) in enumerate(obs):
         by_car[(y, c)].append(i)
         by_drv[d].append(i)
         by_form[(y, d)].append(i)
+
+    def part(idx, rest, pull):
+        return sum(w[i] * (obs[i][3] - mean - rest(i)) for i in idx) / (sum(w[i] for i in idx) + pull)
     for _ in range(ROUNDS):
         for key, idx in by_car.items():
-            car[key] = sum(obs[i][3] - mean - drv[obs[i][2]] - form[(obs[i][0], obs[i][2])] for i in idx) / (len(idx) + CAR_PULL)
+            car[key] = part(idx, lambda i: drv[obs[i][2]] + form[(obs[i][0], obs[i][2])], cp)
         for key, idx in by_drv.items():
-            drv[key] = sum(obs[i][3] - mean - car[(obs[i][0], obs[i][1])] - form[(obs[i][0], key)] for i in idx) / (len(idx) + dp)
+            drv[key] = part(idx, lambda i: car[(obs[i][0], obs[i][1])] + form[(obs[i][0], key)], dp)
         for key, idx in by_form.items():
-            form[key] = sum(obs[i][3] - mean - car[(obs[i][0], obs[i][1])] - drv[key[1]] for i in idx) / (len(idx) + sp)
+            form[key] = part(idx, lambda i: car[(obs[i][0], obs[i][1])] + drv[key[1]], sp)
     return car, drv, form, by_car, by_form
 
 
