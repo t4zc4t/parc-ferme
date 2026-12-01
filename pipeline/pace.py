@@ -1,18 +1,20 @@
 """Car pace and driver grades from lap times, 2003 on, where qualifying times exist.
 
-The car, pure pace: every weekend, the team's best qualifying lap and its best clean race
-pace, each as a gap to the quickest car. Taking the better of the two drivers each time
-keeps a weak driver from dragging the car down. A season is the middle value of its
-weekends, so one wet or chaotic weekend can't swing it. Top speed (2023 on) and breakdowns
-are shown next to it.
+The car, pure pace: every weekend, each car's qualifying lap and clean race pace as a gap to
+the quickest, with its drivers' own pace taken out, so it reads as the car would go with an
+average driver in it. A season is the middle value of its weekends, so one wet or chaotic
+weekend can't swing it. Top speed (2023 on) and breakdowns are shown next to it.
 
-The driver: every weekend's lap-time gap is read as car plus driver plus that season's form,
-fitted over every season since 2003 at once. Teammates share a car and drivers change
-teams, so beating a teammate counts for as much as that teammate has shown against everyone
-else. Qualifying is read in the session both drivers last set a time in, races on the laps
-both cars ran, and one weekend can't move the split between teammates by more than CAP, so
-damage, a failure or a bad session for one of them doesn't hand the other a free win. The grade adds places made up on where the car's pace said they'd finish, and
-retirements from their own crash or spin.
+The driver: every weekend's lap-time gap is read as that weekend's car plus driver plus that
+season's form, fitted over every season since 2003 at once. The car is its own for every
+weekend, so a car that suits a track or gets an upgrade never counts as the driver, and
+drivers change teams, so beating a teammate counts for as much as that teammate has shown
+against everyone else. Qualifying is read in the session both drivers last set a time in,
+races on the laps both cars ran, one weekend can't move the split between teammates by more
+than CAP, and a weekend far off a driver's usual counts for less. So damage, a failure, team
+orders or a bad session for one of them don't hand the other a free win. The grade adds
+places made up on where their own pace put them, against other teams only, and retirements
+from their own crash or spin.
 """
 import statistics
 from collections import defaultdict
@@ -30,6 +32,8 @@ WEIGHTS = {"pace": 0.7, "over": 0.2, "errors": 0.1}
 # most teammates are within 0.3% a lap of each other, nine weekends in ten within 1%; past
 # that it's nearly always damage, a failure or a session gone wrong, so a weekend counts as 1% at most
 CAP = 1.0
+# how far off a driver's usual a weekend can be, in spreads, before it starts counting for less
+HUBER = 1.5
 OWN_FAULT = {"Accident", "Spun off"}
 CAR_FAULT = {"Engine", "Gearbox", "Hydraulics", "Brakes", "Suspension", "Power Unit", "Electrical", "Transmission",
              "Mechanical", "Oil leak", "Driveshaft", "Fuel pressure", "Clutch", "Power loss", "Electronics", "Overheating",
@@ -152,33 +156,37 @@ def weekends(seasons):
     return out
 
 
-def cars(year, weeks):
-    """the season's cars on pure pace, best first"""
+def cars(year, weeks, fitted=None):
+    """the season's cars on pure pace, best first, each driver's own pace taken out so a car
+    is read as it would go with an average driver in it"""
+    fitted = fitted or {}
     by_team, order, broke, laps, out_of = defaultdict(dict), {}, defaultdict(int), [], defaultdict(int)
     for y, r, q, rp in weeks:
         if y != year:
             continue
+        laps.append(min(q.values()))
+        car_q, car_r = defaultdict(list), defaultdict(list)
         team = {x["d"]: x["c"] for x in r["results"]}
-        car_q, car_r = {}, {}
-        for d, t in q.items():
-            if d in team:
-                car_q[team[d]] = min(car_q.get(team[d], 9e9), t)
-        for d, t in rp.items():
-            if d in team:
-                car_r[team[d]] = min(car_r.get(team[d], 9e9), t)
-        top_q, top_r = min(car_q.values()), min(car_r.values()) if car_r else None
-        laps.append(top_q)
+        for d, p in weekend_parts(y, r, rp).items():
+            own = fitted.get((y, d), 0)
+            if "q" in p:
+                car_q[team[d]].append(p["q"] + own)
+            if "r" in p:
+                car_r[team[d]].append(p["r"] + own)
+        car_q = {c: statistics.mean(v) for c, v in car_q.items()}
+        car_r = {c: statistics.mean(v) for c, v in car_r.items()}
+        if not car_q:
+            continue
+        top_q = min(car_q.values())
+        top_r = min(car_r.values()) if car_r else None
         trap = (speed.load(y, r["round"]) or {}).get("trap", {})
         score = {}
-        for c, t in car_q.items():
-            gq = gap(t, top_q)
-            if gq > 7:                     # a lap lost to a crash or rain says nothing about the car
-                continue
-            week = {"round": r["round"], "q": round(gq, 3)}
-            parts = [gq]
-            if top_r and c in car_r and gap(car_r[c], top_r) < 5:
-                week["r"] = round(gap(car_r[c], top_r), 3)
-                parts.append(gap(car_r[c], top_r))
+        for c, g in car_q.items():
+            week = {"round": r["round"], "q": round(g - top_q, 3)}
+            parts = [g - top_q]
+            if top_r is not None and c in car_r:
+                week["r"] = round(car_r[c] - top_r, 3)
+                parts.append(car_r[c] - top_r)
             if c in trap:
                 week["kmh"] = trap[c]
             by_team[c][r["round"]] = week
@@ -226,13 +234,13 @@ def cars(year, weeks):
 
 
 def weekend_parts(y, r, rp):
-    """driver -> [qualifying gap, race gap] in % for one weekend, teammate splits capped"""
+    """driver -> {"q": qualifying gap, "r": race gap} in % for one weekend, teammate splits capped"""
     qg = quali_gaps(r)
     tr = min(rp.values()) if rp else None
     team = defaultdict(list)
     for x in r["results"]:
         team[x["c"]].append(x["d"])
-    parts = defaultdict(list)
+    parts = defaultdict(dict)
     for c, ds in team.items():
         q = {d: qg[d] for d in ds if d in qg and qg[d] < 5}
         if len(ds) == 2 and len(q) == 2:
@@ -249,22 +257,35 @@ def weekend_parts(y, r, rp):
                     race[a], race[b] = mid + split / 2, mid - split / 2
                 race[a], race[b] = capped(race[a], race[b])
         for d in ds:
-            for part in (q, race):
-                if d in part:
-                    parts[d].append(part[d])
+            if d in q:
+                parts[d]["q"] = q[d]
+            if d in race:
+                parts[d]["r"] = race[d]
     return parts
 
 
 def drivers(seasons):
-    """(year, driver) -> pace over an average driver in the same car, in % of a lap"""
+    """(year, driver) -> pace over an average driver in the same car, in % of a lap
+
+    The car is fitted for every weekend on its own, so a car that suits one track or gets an
+    upgrade mid-season never counts as the driver. A weekend that sits far off what a driver
+    usually does next to their teammate, from damage, a failure, team orders or a session
+    gone wrong, is weighed down rather than taken at face value (Huber weights)."""
     obs = []
     for y, r, q, rp in weekends(seasons):
         team = {x["d"]: x["c"] for x in r["results"]}
-        for d, parts in weekend_parts(y, r, rp).items():
-            obs.append((y, team[d], d, -sum(parts) / len(parts)))     # higher is better
+        for d, p in weekend_parts(y, r, rp).items():
+            v = list(p.values())
+            obs.append((y, f"{team[d]}#{r['round']}", d, -sum(v) / len(v)))     # higher is better
     if not obs:
         return {}, {}, []
-    car, drv, form, by_car, by_form = ratings.fit(obs, DRIVER_PULL, SEASON_PULL)
+    weights = None
+    for _ in range(3):
+        car, drv, form, by_car, by_form = ratings.fit(obs, DRIVER_PULL, SEASON_PULL, 0.0, weights)
+        mean = statistics.mean(o[3] for o in obs)
+        res = [o[3] - mean - car[(o[0], o[1])] - drv[o[2]] - form[(o[0], o[2])] for o in obs]
+        scale = 1.4826 * statistics.median(abs(x) for x in res if x) * HUBER
+        weights = [1.0 if abs(x) <= scale else scale / abs(x) for x in res]
     season = {(y, d): drv[d] + form[(y, d)] for (y, d) in by_form}
     return season, drv, obs
 
@@ -272,7 +293,7 @@ def drivers(seasons):
 def season(s, weeks, fitted, names):
     """one season: cars on pace, drivers graded; None before qualifying times"""
     year = s["year"]
-    table, order, lap = cars(year, weeks)
+    table, order, lap = cars(year, weeks, fitted)
     if len(order) < 4 or not table:
         return None
     rank = {c["id"]: c["rank"] for c in table}
@@ -300,16 +321,21 @@ def season(s, weeks, fitted, names):
             if split is not None and abs(split) < 3:
                 mate_r[a].append(split)
                 mate_r[b].append(-split)
-        # places made up on the car, counted among the cars that finished so others' failures hand out nothing
-        pace_order = order.get(r["round"], {})
-        done = [x for x in r["results"] if str(x.get("text", "")).isdigit() and x["c"] in pace_order]
-        done.sort(key=lambda x: int(x["text"]))
-        expect = sorted(range(len(done)), key=lambda i: pace_order[done[i]["c"]])
-        slot = {}
-        for place, i in enumerate(expect, 1):
-            slot[i] = place
-        for i, x in enumerate(done):
-            over[x["d"]].append(slot[i] - (i + 1))
+        # places made up: where each driver finished against where their own pace that weekend put
+        # them, so this is starts, racecraft and strategy, not speed counted twice. Only cars from
+        # other teams count, so team orders and a teammate's bad day change nothing, and a start
+        # from a grid penalty or the pit lane is left out
+        mine = {d: sum(p.values()) / len(p) for d, p in weekend_parts(y, r, rp).items()}
+        qpos = {x["d"]: x.get("pos") for x in r.get("quali") or []}
+        done = [x for x in r["results"] if str(x.get("text", "")).isdigit() and x["d"] in mine]
+        for x in done:
+            g, qp = x.get("grid"), qpos.get(x["d"])
+            if g == 0 or (g and qp and g - qp >= 3):
+                continue
+            rivals = [o for o in done if o["c"] != x["c"]]
+            should = sum(mine[o["d"]] < mine[x["d"]] for o in rivals)
+            did = sum(int(o["text"]) < int(x["text"]) for o in rivals)
+            over[x["d"]].append(should - did)
 
     # since 2024 the results only say "Retired", so a crash can't be told from a failure
     stops = [x["status"] for y, r, q, rp in weeks if y == year for x in r["results"]
