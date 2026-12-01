@@ -302,6 +302,9 @@ class LapModel(unittest.TestCase):
         self.assertEqual(radio.found("any damage on the car?"), set())
         self.assertEqual(radio.found("no damage, keep pushing"), set())
         self.assertEqual(radio.found("hold position, don't attack him"), {"orders"})
+        self.assertEqual(radio.found("we see signs of damage on the front for the cars ahead"), set())
+        self.assertEqual(radio.found("the damage limitation has stopped"), set())
+        self.assertEqual(radio.found("debris on track turn 4"), set())
 
     def test_small_systems_solve(self):
         import laptime
