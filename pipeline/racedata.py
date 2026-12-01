@@ -3,7 +3,8 @@
     python pipeline/racedata.py jolpica-dump.zip
 
 The dump part makes no API calls. OpenF1 is about 3 requests per race at 2.1s apart,
-so a full season takes about two minutes and a first run of every season under ten.
+plus about 24 a weekend for race control and telemetry the first time, so a first run of
+every season since 2023 takes around an hour and a half, after that a few minutes.
 """
 import sys
 from datetime import datetime, timezone
@@ -17,6 +18,7 @@ import practice  # noqa: E402
 import replay  # noqa: E402
 import sitegen  # noqa: E402
 import speed  # noqa: E402
+import trackside  # noqa: E402
 import store  # noqa: E402
 import update  # noqa: E402
 
@@ -34,7 +36,7 @@ def main():
     if n:
         labels.append(f"laps for {count(n, 'race')}")
 
-    got = sheets = replays = traps = 0
+    got = sheets = replays = traps = sides = 0
     for year in range(openf1.FIRST, datetime.now(timezone.utc).year + 1):
         season = store.load(year)
         if season is None:
@@ -55,6 +57,9 @@ def main():
             done = speed.fill(year, season)
             print(f"speed traps {year}: {done} weekends")
             traps += done
+            done = trackside.fill(year, season)
+            print(f"track data {year}: {done} weekends")
+            sides += done
         except RuntimeError as err:
             print(f"openf1 {year} stopped: {err}")
     if got:
@@ -65,6 +70,8 @@ def main():
         labels.append(f"replays for {count(replays, 'race')}")
     if traps:
         labels.append(f"speed traps for {count(traps, 'weekend')}")
+    if sides:
+        labels.append(f"track data for {count(sides, 'weekend')}")
 
     if sitegen.build() or labels:
         if store.commit("Race data: " + (", ".join(labels) or "site files rebuilt")):

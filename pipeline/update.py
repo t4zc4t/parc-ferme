@@ -21,6 +21,7 @@ import replay  # noqa: E402
 import season  # noqa: E402
 import sitegen  # noqa: E402
 import speed  # noqa: E402
+import trackside  # noqa: E402
 import store  # noqa: E402
 
 ENDPOINT = {"Q": "qualifying", "SR": "sprint", "R": "results"}
@@ -171,6 +172,15 @@ def race_extras(now):
                 labels.append("speed traps")
         except RuntimeError as err:
             print(f"speed traps failed: {err}")
+    # race control and fastest-lap telemetry for the car and driver ratings, about 24 requests
+    side = {r["round"] for r, age in finished
+            if timedelta(hours=3) < age < timedelta(days=7) and not trackside.have(year, r["round"])}
+    if side and year >= trackside.FIRST:
+        try:
+            if trackside.fill(year, data, limit=1, only=side):
+                labels.append("track data")
+        except RuntimeError as err:
+            print(f"track data failed: {err}")
     # one replay per run, about 26 requests
     recent = {r["round"] for r, age in finished
               if timedelta(hours=3) < age < timedelta(days=7) and not replay.have(year, r["round"])}

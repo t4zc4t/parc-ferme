@@ -1,0 +1,431 @@
+"""Car and driver pace from every lap, 2023 on: one model, fitted at once.
+
+A clean racing lap, in % of that weekend's typical lap, is read as
+
+    lap = car(weekend) + driver(season) + fuel + tyres + traffic + incident + noise
+
+  car       one value per car per weekend, so a car that suits a track, or an upgrade, is
+            the car's and never the driver's
+  driver    one value per driver per season, allowed to move from one season to the next
+            by as much as drivers really do (estimated, not set)
+  fuel      a straight line in lap number for each weekend, which also takes in the track
+            rubbering in
+  tyres     a fixed step for each compound and a cost per lap of tyre age, per compound,
+            plus how much harder each car is on its tyres
+  traffic   what running within one or two seconds of the car ahead costs, from the gaps
+            at each line
+  incident  a weekend where a driver runs off their usual level against their teammate:
+            damage, a failure, team orders. Drawn from a heavy-tailed (Student t) spread,
+            so a big one is put down to something outside the driver's season level
+            rather than dragging it, and a lap after a black and orange flag isn't used
+  noise     lap to lap scatter, also heavy-tailed, so one bad lap barely counts
+
+Qualifying is the same idea with one reading per driver per weekend: the gap to the
+quickest lap of the last session they set a time in.
+
+Everything is solved by backfitting with the t spreads turned into weights (the EM way of
+fitting a t model), and every spread (lap scatter, incident size, how much a driver moves
+year to year, how far drivers sit apart) is re-estimated from the data each time. The
+drivers are solved all at once as one linear system with each car taken out exactly, and
+how sure each one is comes from the inverse of that system, so two teammates with few
+links to anyone else show a wide range. The only
+fixed numbers are the t degrees of freedom, picked by the held-out test in rating_study.py.
+Drivers of a season average zero, so a car's number is its pace with the field's average
+driver, and a driver's is their pace over that average in the same car.
+"""
+import math
+import statistics
+from collections import defaultdict
+
+import openf1
+import store
+
+FIRST = 2023
+NU_LAP = 8          # lap scatter, t degrees of freedom, picked by the held-out test
+NU_WEEK = 8         # weekend incidents, same
+NU_QUALI = 4        # qualifying readings, picked the same way
+ROUNDS = 30
+VALID = 1.07        # slower than this on a driver's own best green lap isn't racing
+
+
+def secs(t):
+    if not t:
+        return None
+    try:
+        m, s = t.split(":") if ":" in t else ("0", t)
+        return int(m) * 60 + float(s)
+    except ValueError:
+        return None
+
+
+def quali_gaps(rnd):
+    """driver -> % off the quickest lap of the last session they set a time in"""
+    fastest = {}
+    for k in ("q1", "q2", "q3"):
+        ts = [t for t in (secs(q.get(k)) for q in rnd["quali"]) if t]
+        if ts:
+            fastest[k] = min(ts)
+    out = {}
+    for q in rnd["quali"]:
+        for k in ("q3", "q2", "q1"):
+            t = secs(q.get(k))
+            if t and k in fastest:
+                out[q["d"]] = 100 * math.log(t / fastest[k])
+                break
+    return out
+
+
+def damaged(control):
+    """driver -> first lap they were shown the black and orange flag"""
+    out = {}
+    for m in control or []:
+        if m.get("d") and "BLACK AND ORANGE" in m["text"].upper() and m.get("lap"):
+            out.setdefault(m["d"], m["lap"])
+    return out
+
+
+def race_laps(year, rnd, trackside=None, radio=None):
+    """every clean racing lap of one race as (driver, team, lap, y, compound, tyre age, traffic),
+    and the race's typical lap in seconds that y is measured against"""
+    try:
+        laps = store.read_json(store.ROOT / "laps" / str(year) / f"{rnd['round']}.json")
+        tyres = store.read_json(store.ROOT / "openf1" / str(year) / f"{rnd['round']}.json")
+    except FileNotFoundError:
+        return [], None
+    team = {x["d"]: x["c"] for x in rnd["results"]}
+    pits = defaultdict(set)
+    for p in laps.get("pits") or []:
+        pits[p[0]].update({p[1], p[1] + 1})
+    neutral = set()
+    for kind, a, b in tyres.get("periods") or []:
+        neutral.update(range(a, b + 2))
+    hurt = damaged((trackside or {}).get("control", {}).get("race"))
+    # what the team radio said: damage or a failure takes the whole race, an order the laps after it
+    for d, flags in ((radio or {}).get("flags") or {}).items():
+        for f in flags:
+            lap = 2 if f["kind"] in ("damage", "failure") else (f["lap"] or 2)
+            hurt[d] = min(hurt.get(d, lap), lap)
+    # where everyone was at each line, for the gap to the car ahead
+    total, at = {}, defaultdict(dict)
+    for d, rows in laps["drivers"].items():
+        t = 0
+        for n, (pos, ms) in enumerate(rows, 1):
+            if not ms:
+                break
+            t += ms
+            at[n][d] = (pos, t)
+    out = []
+    for d, rows in laps["drivers"].items():
+        if d not in team:
+            continue
+        stops = sorted(p[1] for p in laps.get("pits") or [] if p[0] == d)
+        stints = openf1.reconcile(tyres.get("stints", {}).get(d, []), stops)
+        comp = {}
+        for a, b, c, age in stints:
+            for n in range(a, b + 1):
+                comp[n] = (c, (age or 0) + n - a)
+        times = {n: ms / 1000 for n, (_, ms) in enumerate(rows, 1)
+                 if ms and n > 1 and n not in pits[d] and n not in neutral}
+        if len(times) < 5:
+            continue
+        best = min(times.values())
+        for n, t in times.items():
+            if t > best * VALID or n not in comp or comp[n][0] == "UNKNOWN":
+                continue
+            if d in hurt and n >= hurt[d]:
+                continue
+            pos, gone = at[n - 1].get(d, (None, None))
+            gap = None
+            if pos and pos > 1:
+                ahead = [v for v in at[n - 1].values() if v[0] == pos - 1]
+                if ahead:
+                    gap = (gone - ahead[0][1]) / 1000
+            traffic = 0 if gap is None or gap >= 2 else (1 if gap < 1 else 2)
+            out.append((d, team[d], n, t, comp[n][0], comp[n][1], traffic))
+    if not out:
+        return [], None
+    typical = statistics.median(x[3] for x in out)
+    return [(d, c, n, 100 * math.log(t / typical), k, age, tr) for d, c, n, t, k, age, tr in out], typical
+
+
+def solve(a, b):
+    """small dense linear system, Gaussian elimination with partial pivoting"""
+    n = len(b)
+    m = [row[:] + [b[i]] for i, row in enumerate(a)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda r: abs(m[r][i]))
+        if abs(m[p][i]) < 1e-12:
+            continue
+        m[i], m[p] = m[p], m[i]
+        for r in range(i + 1, n):
+            f = m[r][i] / m[i][i]
+            if f:
+                for c in range(i, n + 1):
+                    m[r][c] -= f * m[i][c]
+    x = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        if abs(m[i][i]) < 1e-12:
+            continue
+        x[i] = (m[i][n] - sum(m[i][c] * x[c] for c in range(i + 1, n))) / m[i][i]
+    return x
+
+
+def invert(a):
+    """inverse of a small dense matrix, Gauss-Jordan"""
+    n = len(a)
+    m = [row[:] + [1.0 if i == j else 0.0 for j in range(n)] for i, row in enumerate(a)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda r: abs(m[r][i]))
+        m[i], m[p] = m[p], m[i]
+        piv = m[i][i] or 1e-12
+        m[i] = [v / piv for v in m[i]]
+        for r in range(n):
+            if r != i and m[r][i]:
+                f = m[r][i]
+                m[r] = [a_ - f * b_ for a_, b_ in zip(m[r], m[i])]
+    return [row[n:] for row in m]
+
+
+def drivers_exact(groups, omega2, spread2):
+    """every driver season at once. groups are the readings that share a car on one weekend,
+    each a list of (driver season, reading, precision); the car is taken out of each group
+    exactly, so only the gaps between teammates speak. Seasons of the same driver are tied
+    by the walk, and every season is held loosely to the field. Returns each level and how
+    sure it is, the latter from the inverse, so a pair with few links to anyone else shows it."""
+    keys = sorted({k for g in groups for k, _, _ in g})
+    at = {k: i for i, k in enumerate(keys)}
+    n = len(keys)
+    a = [[0.0] * n for _ in range(n)]
+    b = [0.0] * n
+    for g in groups:
+        tot = sum(p for _, _, p in g)
+        mean = sum(p * m for _, m, p in g) / tot
+        for k, m, p in g:
+            i = at[k]
+            b[i] += p * (m - mean)
+            for k2, _, p2 in g:
+                a[i][at[k2]] -= p * p2 / tot
+            a[i][i] += p
+    for (y, d), i in at.items():
+        a[i][i] += 1 / spread2
+        if (y - 1, d) in at:
+            j = at[(y - 1, d)]
+            a[i][i] += 1 / omega2
+            a[j][j] += 1 / omega2
+            a[i][j] -= 1 / omega2
+            a[j][i] -= 1 / omega2
+    inv = invert(a)
+    x = [sum(inv[i][j] * b[j] for j in range(n)) for i in range(n)]
+    return {k: x[at[k]] for k in keys}, {k: inv[at[k]][at[k]] for k in keys}
+
+
+def t_weight(r, scale2, nu):
+    return (nu + 1) / (nu + r * r / scale2)
+
+
+class Model:
+    """the race model; data is a list of weekends, each a list of laps from race_laps,
+    keyed (year, round)"""
+
+    def __init__(self, weekends, nu_lap=NU_LAP, nu_week=NU_WEEK, start=None):
+        self.nu_lap, self.nu_week = nu_lap, nu_week
+        self.weeks = []
+        for (year, rnd), laps in weekends:
+            if len(laps) < 100:
+                continue
+            cars = sorted({x[1] for x in laps})
+            comps = sorted({x[4] for x in laps})
+            mid = statistics.mean(x[2] for x in laps)
+            self.weeks.append({"key": (year, rnd), "laps": laps, "cars": cars, "comps": comps, "mid": mid,
+                               "w": [1.0] * len(laps)})
+        self.drv = defaultdict(float)          # (year, driver)
+        self.inc = defaultdict(float)          # (year, round, driver)
+        self.inc_u = defaultdict(lambda: 1.0)
+        self.traffic = [0.0, 0.0, 0.0]
+        self.sigma2, self.tau2, self.omega2, self.spread2 = 0.04, 0.01, 0.01, 0.04
+        if start is not None:
+            # a refit on resampled weekends starts from the full fit, so it settles quickly
+            self.drv.update(start.drv)
+            self.traffic = list(start.traffic)
+            self.sigma2, self.tau2, self.omega2, self.spread2 = start.sigma2, start.tau2, start.omega2, start.spread2
+
+    def fixed(self, wk, r):
+        """per weekend: car steps, fuel line, compound steps and wear, each car's extra wear"""
+        cars, comps = wk["cars"], wk["comps"]
+        ci = {c: i for i, c in enumerate(cars)}
+        ki = {k: i for i, k in enumerate(comps)}
+        nc, nk = len(cars), len(comps)
+        # columns: car steps | fuel | compound steps (first is 0) | wear per compound | extra wear per car
+        size = nc + 1 + (nk - 1) + nk + nc
+        a = [[0.0] * size for _ in range(size)]
+        b = [0.0] * size
+        for x, res, w in zip(wk["laps"], r, wk["w"]):
+            d, c, n, y, k, age, tr = x
+            cols = [(ci[c], 1.0), (nc, n - wk["mid"])]
+            if ki[k]:
+                cols.append((nc + ki[k], 1.0))
+            cols.append((nc + nk + ki[k], age))
+            cols.append((nc + 2 * nk + ci[c], age))
+            for i, vi in cols:
+                b[i] += w * vi * res
+                for j, vj in cols:
+                    a[i][j] += w * vi * vj
+        # extra wear per car is a spread around the compound's own, so it's held to sum to zero
+        for i in range(nc + 2 * nk, size):
+            a[i][i] += 50.0
+        x = solve(a, b)
+        car = {c: x[ci[c]] for c in cars}
+        fuel = x[nc]
+        step = {k: (x[nc + ki[k]] if ki[k] else 0.0) for k in comps}
+        wear = {k: x[nc + nk + ki[k]] for k in comps}
+        extra = {c: x[nc + 2 * nk + ci[c]] for c in cars}
+        return car, fuel, step, wear, extra
+
+    def pieces(self, wk):
+        """each lap's fixed part, traffic, driver and incident, as plain lists"""
+        y0, rd = wk["key"]
+        car, fuel, step, wear, extra, mid = wk["car"], wk["fuel"], wk["step"], wk["wear"], wk["extra"], wk["mid"]
+        fx, tr, dv, ic = [], [], [], []
+        for d, c, n, y, k, age, t in wk["laps"]:
+            fx.append(car[c] + fuel * (n - mid) + step[k] + (wear[k] + extra[c]) * age)
+            tr.append(self.traffic[t])
+            dv.append(self.drv[(y0, d)])
+            ic.append(self.inc[(y0, rd, d)])
+        return fx, tr, dv, ic
+
+    def fit(self, rounds=ROUNDS, tol=1e-3):
+        for wk in self.weeks:
+            wk.update({"car": {c: 0.0 for c in wk["cars"]}, "fuel": 0.0, "step": {k: 0.0 for k in wk["comps"]},
+                       "wear": {k: 0.0 for k in wk["comps"]}, "extra": {c: 0.0 for c in wk["cars"]}})
+        seasons = {(wk["key"][0], x[0]) for wk in self.weeks for x in wk["laps"]}
+        for it in range(rounds):
+            before = dict(self.drv)
+            # weekend fixed parts, then traffic pooled over every lap
+            num, den = [0.0] * 3, [0.0] * 3
+            for wk in self.weeks:
+                _, tr, dv, ic = self.pieces(wk)
+                r = [x[3] - a - b_ - c_ for x, a, b_, c_ in zip(wk["laps"], tr, dv, ic)]
+                wk["car"], wk["fuel"], wk["step"], wk["wear"], wk["extra"] = self.fixed(wk, r)
+                fx, _, _, _ = self.pieces(wk)
+                wk["fx"] = fx
+                for x, a, b_, c_, w in zip(wk["laps"], fx, dv, ic, wk["w"]):
+                    num[x[6]] += w * (x[3] - a - b_ - c_)
+                    den[x[6]] += w
+            self.traffic = [0.0] + [num[i] / den[i] if den[i] else 0.0 for i in (1, 2)]
+            # each driver's weekend: the laps' mean with everything but the car taken off
+            week = defaultdict(lambda: [0.0, 0.0])
+            for wk in self.weeks:
+                y0, rd = wk["key"]
+                traffic, car = self.traffic, wk["car"]
+                for x, a, w in zip(wk["laps"], wk["fx"], wk["w"]):
+                    s = week[(y0, rd, x[0])]
+                    s[0] += w * (x[3] - a + car[x[1]] - traffic[x[6]])
+                    s[1] += w
+            team_of = {}
+            for wk in self.weeks:
+                y0, rd = wk["key"]
+                for x in wk["laps"]:
+                    team_of[(y0, rd, x[0])] = x[1]
+            # drivers: every weekend is one reading of the season level, its spread is the lap
+            # scatter left in the mean plus the incident spread (wider for a weekend that
+            # already looks like an incident); solved together, teammates against each other
+            groups = defaultdict(list)
+            for (y0, rd, d), (sw, w) in week.items():
+                var = self.sigma2 / w + self.tau2 / self.inc_u[(y0, rd, d)]
+                groups[(y0, rd, team_of[(y0, rd, d)])].append(((y0, d), sw / w, 1 / var))
+            drv, self.drv_var = drivers_exact(list(groups.values()), self.omega2, self.spread2)
+            self.drv.update(drv)
+            per = {k: True for k in drv}
+            # each car given its drivers, the laps' own weight deciding
+            for wk in self.weeks:
+                y0, rd = wk["key"]
+                num, den = defaultdict(float), defaultdict(float)
+                for (yy, r_, d), (sw, w) in ((k, week[k]) for k in week if k[0] == y0 and k[1] == rd):
+                    c = team_of[(yy, r_, d)]
+                    num[c] += sw - w * (self.drv[(y0, d)] + self.inc[(y0, rd, d)])
+                    den[c] += w
+                new = {c: num[c] / den[c] for c in den}
+                wk["fx"] = [a - wk["car"][x[1]] + new.get(x[1], wk["car"][x[1]]) for x, a in zip(wk["laps"], wk["fx"])]
+                wk["car"].update(new)
+            # drivers of each season average zero, the cars take the rest
+            for y0 in {k[0] for k in per}:
+                m = statistics.mean(self.drv[k] for k in per if k[0] == y0)
+                for k in per:
+                    if k[0] == y0:
+                        self.drv[k] -= m
+                for wk in self.weeks:
+                    if wk["key"][0] == y0:
+                        wk["car"] = {c: v + m for c, v in wk["car"].items()}
+                        wk["fx"] = [a + m for a in wk["fx"]]
+            # incidents given the season level
+            self.inc_var = {}
+            cars = {wk["key"]: wk["car"] for wk in self.weeks}
+            for (y0, rd, d), (sw, w) in week.items():
+                key = (y0, rd, d)
+                prec = w / self.sigma2 + self.inc_u[key] / self.tau2
+                off = sw - w * (self.drv[(y0, d)] + cars[(y0, rd)][team_of[key]])
+                self.inc[key] = (off / self.sigma2) / prec
+                self.inc_var[key] = 1 / prec
+                self.inc_u[key] = t_weight(self.inc[key], self.tau2, self.nu_week)
+            # lap weights from the t spread, then every spread from the data (EM)
+            tot, cnt = 0.0, 0
+            for wk in self.weeks:
+                y0, rd = wk["key"]
+                drv, inc, traffic = self.drv, self.inc, self.traffic
+                r = [x[3] - a - traffic[x[6]] - drv[(y0, x[0])] - inc[(y0, rd, x[0])] for x, a in zip(wk["laps"], wk["fx"])]
+                wk["w"] = [t_weight(v, self.sigma2, self.nu_lap) for v in r]
+                tot += sum(w * v * v for w, v in zip(wk["w"], r))
+                cnt += len(r)
+            self.sigma2 = max(tot / cnt, 1e-5)
+            keys = list(self.inc)
+            self.tau2 = max(sum(self.inc_u[k] * (self.inc[k] ** 2 + self.inc_var[k]) for k in keys) / len(keys), 1e-5)
+            steps = [(self.drv[(y0, d)] - self.drv[(y0 - 1, d)]) ** 2 + self.drv_var[(y0, d)] + self.drv_var[(y0 - 1, d)]
+                     for (y0, d) in per if (y0 - 1, d) in per]
+            if steps:
+                self.omega2 = max(statistics.mean(steps), 1e-5)
+            self.spread2 = max(statistics.mean(self.drv[k] ** 2 + self.drv_var[k] for k in per), 1e-5)
+            if it > 5 and max(abs(self.drv[k] - before.get(k, 0)) for k in per) < tol:
+                break
+        self.drivers = set(per)
+        self.rounds = it + 1
+        return self
+
+
+def quali_fit(rows, nu=NU_QUALI, rounds=ROUNDS):
+    """qualifying: rows of (year, round, team, driver, gap); car per weekend plus driver per
+    season with the same walk between seasons, t spread on each reading"""
+    car, drv = defaultdict(float), defaultdict(float)
+    w = [1.0] * len(rows)
+    sigma2, omega2, spread2 = 0.04, 0.01, 0.04
+    seasons = {(y, d) for y, rd, c, d, g in rows}
+    for _ in range(rounds):
+        num, den = defaultdict(float), defaultdict(float)
+        for (y, rd, c, d, g), wi in zip(rows, w):
+            num[(y, rd, c)] += wi * (g - drv[(y, d)])
+            den[(y, rd, c)] += wi
+        for k in num:
+            car[k] = num[k] / den[k]
+        groups = defaultdict(list)
+        for (y, rd, c, d, g), wi in zip(rows, w):
+            groups[(y, rd, c)].append(((y, d), g, wi / sigma2))
+        found, var = drivers_exact(list(groups.values()), omega2, spread2)
+        drv.update(found)
+        for key, g in groups.items():
+            car[key] = sum(p * (m - drv[k]) for k, m, p in g) / sum(p for _, _, p in g)
+        for y in {k[0] for k in seasons}:
+            m = statistics.mean(drv[k] for k in seasons if k[0] == y)
+            for k in seasons:
+                if k[0] == y:
+                    drv[k] -= m
+            for k in list(car):
+                if k[0] == y:
+                    car[k] += m
+        res = [g - car[(y, rd, c)] - drv[(y, d)] for y, rd, c, d, g in rows]
+        w = [t_weight(r, sigma2, nu) for r in res]
+        sigma2 = max(sum(wi * r * r for wi, r in zip(w, res)) / len(res), 1e-4)
+        steps = [(drv[(y, d)] - drv[(y - 1, d)]) ** 2 + var[(y, d)] + var[(y - 1, d)] for (y, d) in seasons if (y - 1, d) in seasons]
+        if steps:
+            omega2 = max(statistics.mean(steps), 1e-4)
+        spread2 = max(statistics.mean(drv[k] ** 2 + var[k] for k in seasons), 1e-4)
+    return {"car": dict(car), "drv": dict(drv), "var": var, "sigma2": sigma2, "omega2": omega2,
+            "spread2": spread2, "w": w}

@@ -1367,3 +1367,8 @@ nav a { padding: 8px 10px; }
   .rt-table .rt-sub { display: none; }
   .rt-line { width: 80px; }
 }
+.rt-range { display: block; font-size: 11px; color: var(--dim); margin-top: 3px; font-weight: 400; }
+.rt-profile td.num { font-weight: 600; }
+.rt-profile td.pf-good { color: var(--text); background: color-mix(in srgb, var(--blood) 22%, transparent); }
+.rt-profile td.pf-weak { color: var(--dim); }
+.rt-how + .rt-how { margin-top: var(--gap); }

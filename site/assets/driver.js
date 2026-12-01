@@ -143,29 +143,24 @@
       'Typical qualifying lap: ' + pct + (g < 0 ? ' quicker' : ' slower') + ' than their teammate.';
   }
 
-  // where the driver ranks once the car is taken out, this season and over their era
+  // where the driver ranks once the car is taken out, 2023 on
   async function carOrDriver(year, did) {
-    let season, all;
-    try { [season, all] = await Promise.all([PF.json('/data/ratings/' + year + '.json'), PF.json('/data/ratings/all-time.json')]); }
+    let season;
+    try { season = await PF.json('/data/ratings/' + year + '.json'); }
     catch (e) { return; }
     const me = season.drivers.find(x => x.id === did);
     if (!me) return;
-    const sign = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1); };
-    const sign3 = v => { const r = Math.round(v * 1000) / 1000; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(3); };
+    const sign = (v, dp) => { const k = 10 ** dp, r = Math.round(v * k) / k; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(dp); };
     const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-    const era = all.eras.find(e => year >= e.from && (!e.to || year <= e.to));
-    const place = era ? era.drivers.findIndex(x => x.id === did) : -1;
-    const laps = season.method === 'pace';
+    const flagged = me.flagged || [];
     $('cod').replaceChildren(
-      laps
-        ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(me.grade)),
-          el('span', null, 'grade out of 100, ' + nth(me.rank) + ' of ' + season.drivers.length + ' in ' + year))
-        : el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, nth(me.rank)),
-          el('span', null, 'of ' + season.drivers.length + ' drivers in ' + year)),
-      el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, laps ? sign3(me.pace) + 's' : sign(me.rating)),
-        el('span', null, (laps ? 'a lap' : 'places a race') + ' over an average driver in the ' + nth(me.carRank) + (laps ? ' fastest' : ' best') + ' car')),
-      place >= 0 ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, nth(place + 1)),
-        el('span', null, 'at their peak, among drivers since ' + era.from)) : null);
+      el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(me.grade)),
+        el('span', null, 'grade' + (me.gradeLow !== me.gradeHigh ? ', ' + me.gradeLow + ' to ' + me.gradeHigh + ' likely' : '') + ', ' + nth(me.rank) + ' of ' + season.drivers.length + ' in ' + year)),
+      el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, sign(me.pace, 3) + 's'),
+        el('span', null, 'a lap against an average driver in the ' + nth(me.carRank) + ' fastest car')),
+      flagged.length ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(flagged.length)),
+        el('span', null, (flagged.length === 1 ? 'weekend' : 'weekends') + ' counted for less: ' +
+          flagged.map(f => f.race.replace(' Grand Prix', '') + ' (' + f.why + ')').join(', '))) : null);
     $('cod-panel').hidden = false;
   }
 

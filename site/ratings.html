@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Car or driver: who got the most out of their F1 car · Parc Fermé</title>
-<meta name="description" content="The fastest F1 cars of every season on pure pace, and every driver graded with the car taken out: lap times against teammates, places made up and mistakes, back to 1950.">
+<meta name="description" content="Every F1 car since 2023 broken down from telemetry, power, corners, tyre wear, and every driver graded on lap time with the car, tyres, traffic and bad luck taken out.">
 <meta name="theme-color" content="#0B0909">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Parc Fermé">
 <meta property="og:title" content="Car or driver: who got the most out of their F1 car · Parc Fermé">
-<meta property="og:description" content="The fastest F1 cars of every season on pure pace, and every driver graded with the car taken out: lap times against teammates, places made up and mistakes, back to 1950.">
+<meta property="og:description" content="Every F1 car since 2023 broken down from telemetry, power, corners, tyre wear, and every driver graded on lap time with the car, tyres, traffic and bad luck taken out.">
 <meta property="og:url" content="https://parc-ferme.pages.dev/ratings">
 <meta property="og:image" content="https://parc-ferme.pages.dev/assets/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -59,14 +59,28 @@
       <span id="share-slot"></span>
     </div>
   </section>
+
   <section class="wrap block">
     <div class="block-head">
-      <h2 id="cars-title">The best cars</h2>
+      <h2 id="cars-title">The fastest cars</h2>
     </div>
     <div class="table-wrap panel">
       <table class="table rt-table">
         <thead id="cars-head"></thead>
         <tbody id="cars"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <div class="block-head">
+      <h2>What each car is made of</h2>
+      <span class="note mono">rank among the cars, 1 is best</span>
+    </div>
+    <div class="table-wrap panel">
+      <table class="table rt-table rt-profile">
+        <thead id="profile-head"></thead>
+        <tbody id="profile"></tbody>
       </table>
     </div>
   </section>
@@ -84,15 +98,14 @@
     </div>
   </section>
 
-  <section class="wrap block">
+  <section class="wrap block" id="flag-block" hidden>
     <div class="block-head">
-      <h2>The greats with the car taken out</h2>
-      <div class="seg" role="group" aria-label="Era" id="eras"></div>
+      <h2>Weekends that counted for less</h2>
     </div>
     <div class="table-wrap panel">
       <table class="table rt-table">
-        <thead><tr><th class="num">#</th><th>Driver</th><th class="num">Best 3 seasons</th><th class="num opt">Career</th><th>Best season</th><th class="opt">Years</th></tr></thead>
-        <tbody id="greats"></tbody>
+        <thead><tr><th>Driver</th><th>Race</th><th>What we know</th><th class="num">Against their usual</th></tr></thead>
+        <tbody id="flags"></tbody>
       </table>
     </div>
   </section>
@@ -100,9 +113,15 @@
   <section class="wrap block">
     <details class="panel rt-how">
       <summary>How it's worked out</summary>
-      <p><b>Cars.</b> Qualifying and clean race pace as a gap to the quickest car every weekend, with the drivers' own pace taken out, so it's the car as it would go with an average driver. The season figure is the middle weekend, so one wet session can't swing it. Top speed is from the qualifying speed trap.</p>
-      <p><b>Drivers.</b> Lap times against every teammate they've had since 2003, so beating a strong teammate counts for more than beating a weak one. The car is judged weekend by weekend, so a car that suits a track or gets an upgrade never counts as the driver, and damage, a failure, team orders or a messed-up session count for very little. The grade is 70% that pace, 20% places gained on where their own pace put them (against other teams, grid penalties left out) and 10% their own crashes. 50 is average.</p>
-      <p><b>Before 2003.</b> No reliable lap times, so grids and results are used instead, in places a race. That's why the greats are split by era.</p>
+      <p><b>One model for every lap.</b> Every clean racing lap since 2023 is read as the car that weekend, plus the driver that season, plus fuel burning off, plus the tyre's compound and age, plus traffic (being within one or two seconds of the car ahead), plus anything that went on that weekend, plus lap to lap scatter. Qualifying is read the same way, one lap per driver per weekend in the last session they set a time in. All of it is fitted at once, so no part can take credit for another.</p>
+      <p><b>Cars.</b> The car's number is its pace that weekend with the drivers' own pace taken out, as a gap to the quickest car. The profile comes from telemetry of every driver's fastest qualifying lap: top speed, how fast it gains speed flat out from 200 to 290 km/h (power against drag, where the driver is only holding the throttle down), traction out of slow corners, and the lowest speed through slow, medium and fast corners against the quickest car at the same corner. Tyre wear comes from the model, pit stops from the stop times, failures from retirements with no incident reported.</p>
+      <p><b>Drivers.</b> Teammates share a car, and drivers change teams, so every driver is measured against everyone they've been teammates with. A weekend far off a driver's usual level is read as something outside their control, damage, a failure, team orders, and counts for less, by exactly as much as the numbers say it's unlikely. That uses a heavy-tailed (Student t) spread. Where there's evidence it isn't left to the numbers: a lap after a black and orange flag isn't used, a race where the team radio reports damage or a failure is left out for that driver, and so are the laps after a team order. The radio is turned into text by a speech model and only what it finds is kept. How much a driver can change from one season to the next is measured from the whole field, not set. The grade is the share of drivers they'd out-pace in the same car. The range is how sure that is, straight from the model, so a driver with a thin record, or two teammates with few links to anyone else, show a wide one.</p>
+      <p><b>Racecraft.</b> Shown next to pace, not mixed into the grade. Starts are places gained on the opening lap. Places gained compares the finish with where their own pace that weekend put them, against other teams only, with grid penalty and pit lane starts left out. Penalties are counted from race control.</p>
+      <p><b>Before 2023.</b> No telemetry, tyre or gap data, so no ratings.</p>
+    </details>
+    <details class="panel rt-how" id="tested">
+      <summary>How it's tested</summary>
+      <div id="tested-body"></div>
     </details>
   </section>
 </main>

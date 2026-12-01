@@ -1,0 +1,44 @@
+name: Team radio
+
+# reads the published team radio of new races for damage, failures and team orders.
+# needs a speech model, so it runs on its own once a day rather than in the 10 minute updater
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: data-branch
+  cancel-in-progress: false
+
+jobs:
+  radio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write   # push to the data branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: data
+          path: store
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"   # the speech model's wheels lag a Python release behind
+      - name: Install the speech model
+        run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          python -m pip install --disable-pip-version-check "faster-whisper==1.2.1"
+      - name: Read new team radio
+        env:
+          PF_STORE: store
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          git -C store config user.name Foraxsys
+          git -C store config user.email 247897238+t4zc4t@users.noreply.github.com
+          python pipeline/radio.py
