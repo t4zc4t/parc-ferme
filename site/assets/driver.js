@@ -153,14 +153,14 @@
     const sign = (v, dp) => { const k = 10 ** dp, r = Math.round(v * k) / k; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(dp); };
     const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
     const flagged = me.flagged || [];
-    $('cod').replaceChildren(
+    $('cod').replaceChildren(...[
       el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(me.grade)),
         el('span', null, 'grade' + (me.gradeLow !== me.gradeHigh ? ', ' + me.gradeLow + ' to ' + me.gradeHigh + ' likely' : '') + ', ' + nth(me.rank) + ' of ' + season.drivers.length + ' in ' + year)),
       el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, sign(me.pace, 3) + 's'),
         el('span', null, 'a lap against an average driver in the ' + nth(me.carRank) + ' fastest car')),
       flagged.length ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(flagged.length)),
         el('span', null, (flagged.length === 1 ? 'weekend' : 'weekends') + ' counted for less: ' +
-          flagged.map(f => f.race.replace(' Grand Prix', '') + ' (' + f.why + ')').join(', '))) : null);
+          flagged.map(f => f.race.replace(' Grand Prix', '') + ' (' + f.why + ')').join(', '))) : null].filter(Boolean));
     $('cod-panel').hidden = false;
   }
 
