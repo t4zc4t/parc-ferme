@@ -32,7 +32,7 @@ jobs:
           path: store
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"   # the speech model's wheels lag a Python release behind
+          python-version: "3.14"   # the speech model's wheels lag a Python release behind
       - name: Install the speech model
         run: |
           command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
