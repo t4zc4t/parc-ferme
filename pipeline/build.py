@@ -1,5 +1,6 @@
 """Cloudflare build step: copy site files from the data branch. No API calls."""
 import io
+import re
 import sys
 import tarfile
 import time
@@ -9,14 +10,33 @@ from pathlib import Path
 import pages
 
 REPO = "t4zc4t/parc-ferme"
-URL = f"https://codeload.github.com/{REPO}/tar.gz/refs/heads/data"
+URL = f"https://codeload.github.com/{REPO}/tar.gz/"
 OUT = Path(__file__).resolve().parent.parent / "site" / "data"
 
 
+def data_head():
+    """the data branch's newest commit, read straight from git so no cache can lag behind;
+    a branch tarball can be a few minutes stale right after the updater pushes"""
+    try:
+        req = urllib.request.Request(f"https://github.com/{REPO}.git/info/refs?service=git-upload-pack",
+                                     headers={"User-Agent": "git/2"})
+        with urllib.request.urlopen(req, timeout=30) as res:
+            for line in res.read().decode("utf-8", "replace").splitlines():
+                m = re.search(r"([0-9a-f]{40}) refs/heads/data$", line)
+                if m:
+                    return m.group(1)
+    except Exception as err:
+        print(f"couldn't read the data branch head ({err}), using the branch tarball")
+    return None
+
+
 def download():
+    head = data_head()
+    url = URL + (head or "refs/heads/data")
+    print(f"data from {head or 'the data branch'}")
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(URL, timeout=60) as res:
+            with urllib.request.urlopen(url, timeout=60) as res:
                 return res.read()
         except Exception as err:
             if attempt == 3:
