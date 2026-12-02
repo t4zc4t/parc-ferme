@@ -13,6 +13,7 @@ Seasons before 2023 have no telemetry, tyres or gaps, so they're left out on pur
 import hashlib
 import json
 import math
+from pathlib import Path
 import re
 import statistics
 from collections import defaultdict
@@ -311,6 +312,10 @@ def season_page(year, weeks, race, quali, both, names, spread):
 
 def fingerprint(weeks):
     h = hashlib.sha256()
+    # a change to the model itself counts as new input too
+    here = Path(__file__).resolve().parent
+    for name in ("laptime.py", "ratings.py", "carprofile.py"):
+        h.update((here / name).read_bytes())
     for w in weeks:
         h.update(json.dumps([w["year"], w["rnd"]["round"], len(w["laps"]), sorted(w["quali"].items()),
                              [(x["d"], x.get("text")) for x in w["rnd"]["results"]], bool(w["side"]),
