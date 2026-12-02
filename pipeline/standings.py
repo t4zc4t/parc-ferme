@@ -6,13 +6,66 @@ One file per season, site/standings/<year>.json:
             wins, podiums, poles, fastest, scored, dnfs, starts}] in the official order,
            pos and final are the official place and points
   teams    [{id, name, pts, wins}] from 1958, when the constructors' title began
+  battles  [{team, a, b, rounds, quali, race, points, gap}] each team's main pairing
   complete true once the season is over
   dropped  true before 1991, when only a driver's best results counted, so running
            totals can end higher than the official points
 """
-from compare import classified, is_pole
+import statistics
+from collections import defaultdict
+
+from compare import classified, is_pole, quali_gap
 
 FIRST_TEAMS = 1958
+
+
+def battles(s, names):
+    """each team's main pairing over the season: who out-qualified, out-raced and out-scored
+    whom, and the typical qualifying gap between them"""
+    pairs = defaultdict(lambda: {"rounds": 0, "quali": [0, 0], "race": [0, 0], "points": [0, 0], "gaps": []})
+    for r in s["rounds"]:
+        if not r["results"]:
+            continue
+        grid = {q["d"]: q["pos"] for q in r.get("quali") or []}
+        laps = {q["d"]: q for q in r.get("quali") or []}
+        teams = defaultdict(list)
+        for row in r["results"]:
+            teams[row["c"]].append(row)
+        for c, rows in teams.items():
+            if len(rows) != 2:
+                continue
+            a, b = sorted(rows, key=lambda x: x["d"])
+            p = pairs[(c, a["d"], b["d"])]
+            p["rounds"] += 1
+            p["race"][0 if a["pos"] < b["pos"] else 1] += 1
+            p["points"][0] += a["pts"] or 0
+            p["points"][1] += b["pts"] or 0
+            if grid.get(a["d"]) and grid.get(b["d"]):
+                p["quali"][0 if grid[a["d"]] < grid[b["d"]] else 1] += 1
+            for x in r.get("sprint") or []:
+                if x["c"] == c and x["d"] in (a["d"], b["d"]):
+                    p["points"][0 if x["d"] == a["d"] else 1] += x.get("pts") or 0
+            if a["d"] in laps and b["d"] in laps:
+                g = quali_gap(laps[a["d"]], laps[b["d"]])
+                if g is not None and abs(g) < 5:      # a lap lost to a crash or red flag says nothing
+                    p["gaps"].append(g)
+    # the pairing that raced together most is the team's story; stand-ins show on driver pages
+    best = {}
+    for (c, a, b), p in pairs.items():
+        if p["rounds"] >= 3 and p["rounds"] > best.get(c, (None, {"rounds": 0}))[1]["rounds"]:
+            best[c] = ((a, b), p)
+    out = []
+    for c, ((a, b), p) in best.items():
+        # the one ahead on points goes first
+        if p["points"][1] > p["points"][0] or (p["points"][1] == p["points"][0] and p["race"][1] > p["race"][0]):
+            a, b = b, a
+            p = {k: v[::-1] if isinstance(v, list) and k != "gaps" else v for k, v in p.items()}
+            p["gaps"] = [-g for g in p["gaps"]]
+        gaps = p.pop("gaps")
+        out.append({"team": names.team(c), "teamId": c,
+                    "a": {"id": a, "name": names.driver(a)}, "b": {"id": b, "name": names.driver(b)},
+                    **p, "gap": round(statistics.median(gaps), 3) if gaps else None})
+    return sorted(out, key=lambda x: -(x["points"][0] + x["points"][1]))
 
 
 def season(s, names):
@@ -83,6 +136,7 @@ def season(s, names):
     return {
         "year": s["year"],
         "complete": bool(s["complete"]),
+        "battles": battles(s, names),
         "dropped": s["year"] < 1991,
         "total": len(s["rounds"]),
         "rounds": [{"round": r["round"], "name": r["name"].replace(" Grand Prix", " GP"),

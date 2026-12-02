@@ -317,9 +317,12 @@ tr.champ td.pos { color: var(--amber); }
   nav::-webkit-scrollbar { display: none; }
   nav a { flex: 0 0 auto; padding: 12px 0; }
 }
+.only-small { display: none; }
+.bt-table td .mono { white-space: nowrap; }
 @media (max-width: 640px) {
   /* hide team + gap columns */
   .opt { display: none; }
+  .only-small { display: inline; }
   table { min-width: 0; font-size: 15px; }
   th, td { padding-left: 12px; padding-right: 12px; }
   td.pos { width: 44px; }
