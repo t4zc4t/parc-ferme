@@ -15,13 +15,17 @@ leaves out the laps from then on. Speech to text gets things wrong now and then,
 so a match next to "no" or "any" ("any damage?", "no damage") doesn't count.
 
 Needs faster-whisper and ffmpeg, which only the radio workflow installs; everything else
-in the pipeline runs without them.
+in the pipeline runs without them. F1's server turns away GitHub's runners, so there the
+clips come through the Cloudflare Worker (RADIO_RELAY), proving who's asking with the
+token GitHub signs for the run.
 """
 import hashlib
+import json
 import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -35,6 +39,7 @@ import trackside  # noqa: E402
 
 FIRST = 2023
 MODEL = "tiny.en"
+RELAY_AUDIENCE = "parc-ferme-radio"
 # only about the driver's own car: "we have damage", "there is massive damage", "damage on the
 # floor", "I've lost power", "box to retire". Damage to someone else, debris on the track and
 # "damage limitation" don't count
@@ -101,16 +106,43 @@ def listen(url):
     return hear(url)
 
 
+_token = [None, 0.0]
+
+
+def github_token():
+    """the short-lived token GitHub signs for this run, which is all the relay accepts"""
+    if _token[0] and time.time() - _token[1] < 240:
+        return _token[0]
+    ask = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=" + RELAY_AUDIENCE
+    req = urllib.request.Request(ask, headers={"Authorization": "bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        _token[:] = [json.load(res)["value"], time.time()]
+    return _token[0]
+
+
+def download(url):
+    """one clip. F1's server turns away GitHub's runners, so there it goes through the
+    Cloudflare Worker (RADIO_RELAY), which fetches F1 team radio and nothing else"""
+    # race names like São Paulo end up in the link as they are
+    url = urllib.parse.quote(url, safe=":/%")
+    relay = os.environ.get("RADIO_RELAY")
+    if relay:
+        path = urllib.parse.urlparse(url).path
+        req = urllib.request.Request(relay.rstrip("/") + "/radio?path=" + urllib.parse.quote(path, safe=""),
+                                     headers={"Authorization": "Bearer " + github_token(), "User-Agent": "parc-ferme-site"})
+    else:
+        req = urllib.request.Request(url, headers={"User-Agent": "parc-ferme-site"})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        return res.read()
+
+
 def hear(url):
     global _model
     import numpy
     from faster_whisper import WhisperModel
     if _model is None:
         _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
-    # race names like São Paulo end up in the link as they are
-    url = urllib.parse.quote(url, safe=":/%")
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "parc-ferme-site"}), timeout=30) as res:
-        mp3 = res.read()
+    mp3 = download(url)
     raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", "-", "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
                          input=mp3, capture_output=True, check=True).stdout
     audio = numpy.frombuffer(raw, numpy.int16).astype(numpy.float32) / 32768

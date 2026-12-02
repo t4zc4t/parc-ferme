@@ -1,9 +1,12 @@
 name: Team radio
 
 # reads the published team radio of new races for damage, failures and team orders.
-# needs a speech model, so it runs on its own rather than in the 10 minute updater. F1's
-# radio server turns away GitHub's runners, so for now it's only started by hand
+# needs a speech model, so it runs on its own once a day rather than in the 10 minute
+# updater. F1's radio server turns away GitHub's runners, so the clips come through the
+# Cloudflare Worker (worker/timer.js), which only answers this workflow's signed token
 on:
+  schedule:
+    - cron: "41 6 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -18,6 +21,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: write   # push to the data branch
+      id-token: write   # the signed token the Worker checks
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +40,7 @@ jobs:
       - name: Read new team radio
         env:
           PF_STORE: store
+          RADIO_RELAY: https://parc-ferme-timer.nyxaroth-vt.workers.dev
           CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
         run: |
           git -C store config user.name Foraxsys
