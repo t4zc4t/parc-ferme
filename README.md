@@ -22,7 +22,7 @@ Live timing during sessions isn't free anywhere I've found, so for now the site 
 
 ## Security
 
-Every GitHub Action is pinned to the exact commit of its latest release, not a tag that could be moved, and Dependabot opens a pull request when a new release comes out. Each workflow starts with no permissions and each job only gets what it needs, the code checkout doesn't keep the GitHub token on disk, and form inputs reach scripts through environment variables and get checked, never pasted into the shell. The only secret in the repo is the Cloudflare deploy hook, and only the update step sees it. The Worker holds one GitHub token, limited to this repo and to starting workflows, and it has no public URL.
+Every GitHub Action is pinned to the exact commit of its latest release, not a tag that could be moved, and Dependabot opens a pull request when a new release comes out. Each workflow starts with no permissions and each job only gets what it needs, the code checkout doesn't keep the GitHub token on disk, and form inputs reach scripts through environment variables and get checked, never pasted into the shell. The only secret in the repo is the Cloudflare deploy hook, and only the update step sees it. The Worker holds one GitHub token, limited to this repo and to starting workflows, and its one public address only fetches F1 team radio clips, for requests carrying the token GitHub signs for this repo's radio workflow, so it can't be used as an open proxy.
 
 The Cloudflare build checks every path in the archive it downloads, so nothing outside `site/data/` and nothing but JSON can be written. The updater refuses an API answer that has less data than the store already holds, so an outage or a half-broken response can't wipe anything. The site itself sends a strict content security policy (only its own scripts, plus Google Fonts), can't be framed, and is HTTPS only. All data goes into the page as text, never as HTML.
 
@@ -79,9 +79,9 @@ site/assets/    styles, scripts and icon
   backfill.yml  run by hand to fill the archive
   backup.yml    monthly copy of the full database dump
   racedata.yml  after each backup, rebuilds the lap charts and fills in OpenF1 data
-  radio.yml     run by hand, reads the team radio of new races
+  radio.yml     once a day, reads the team radio of new races through the Worker
 worker/
-  timer.js      Cloudflare Worker cron that starts update.yml
+  timer.js      Cloudflare Worker cron that starts update.yml, and fetches team radio for radio.yml
 ```
 
 ## How some numbers are counted

@@ -15,7 +15,9 @@ leaves out the laps from then on. Speech to text gets things wrong now and then,
 so a match next to "no" or "any" ("any damage?", "no damage") doesn't count.
 
 Needs faster-whisper and ffmpeg, which only the radio workflow installs; everything else
-in the pipeline runs without them.
+in the pipeline runs without them. F1's server turns away GitHub's runners, so there the
+clips come through the Cloudflare Worker (RADIO_RELAY), proving who's asking with the
+token GitHub signs for the run.
 """
 import hashlib
 import json
