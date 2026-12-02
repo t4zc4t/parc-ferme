@@ -46,6 +46,7 @@ NU_WEEK = 8         # weekend incidents, same
 NU_QUALI = 4        # qualifying readings, picked the same way
 ROUNDS = 30
 VALID = 1.07        # slower than this on a driver's own best green lap isn't racing
+WET = {"INTERMEDIATE", "WET"}
 
 
 def secs(t):
@@ -128,9 +129,14 @@ def race_laps(year, rnd, trackside=None, radio=None):
                  if ms and n > 1 and n not in pits[d] and n not in neutral}
         if len(times) < 5:
             continue
-        best = min(times.values())
+        # wet and dry laps each held against their own best, or a wet spell would all go
+        best = {}
         for n, t in times.items():
-            if t > best * VALID or n not in comp or comp[n][0] == "UNKNOWN":
+            if n in comp:
+                kind = comp[n][0] in WET
+                best[kind] = min(best.get(kind, t), t)
+        for n, t in times.items():
+            if n not in comp or comp[n][0] == "UNKNOWN" or t > best[comp[n][0] in WET] * VALID:
                 continue
             if d in hurt and n >= hurt[d]:
                 continue
@@ -236,12 +242,16 @@ class Model:
             cars = sorted({x[1] for x in laps})
             comps = sorted({x[4] for x in laps})
             mid = statistics.mean(x[2] for x in laps)
+            wet = sorted({x[2] for x in laps if x[4] in WET})
             self.weeks.append({"key": (year, rnd), "laps": laps, "cars": cars, "comps": comps, "mid": mid,
-                               "w": [1.0] * len(laps)})
+                               "wet": wet, "w": [1.0] * len(laps)})
         self.drv = defaultdict(float)          # (year, driver)
         self.inc = defaultdict(float)          # (year, round, driver)
         self.inc_u = defaultdict(lambda: 1.0)
         self.traffic = [0.0, 0.0, 0.0]
+        self.wetskill = defaultdict(float)     # driver, over every season: pace on a wet track
+        self.wet_var, self.wet_n = {}, {}
+        self.wet2 = 0.01
         self.sigma2, self.tau2, self.omega2, self.spread2 = 0.04, 0.01, 0.01, 0.04
         if start is not None:
             # a refit on resampled weekends starts from the full fit, so it settles quickly
@@ -255,8 +265,13 @@ class Model:
         ci = {c: i for i, c in enumerate(cars)}
         ki = {k: i for i, k in enumerate(comps)}
         nc, nk = len(cars), len(comps)
+        li = {n: i for i, n in enumerate(wk["wet"])}
+        nl = len(li)
         # columns: car steps | fuel | compound steps (first is 0) | wear per compound | extra wear per car
-        size = nc + 1 + (nk - 1) + nk + nc
+        # then, if it rained: a step for each wet lap (the track changes lap to lap as it dries)
+        # and each car's step on a wet track, so the wet is compared car against car on the same lap
+        base = nc + 1 + (nk - 1) + nk + nc
+        size = base + (nl + nc if nl else 0)
         a = [[0.0] * size for _ in range(size)]
         b = [0.0] * size
         for x, res, w in zip(wk["laps"], r, wk["w"]):
@@ -266,30 +281,45 @@ class Model:
                 cols.append((nc + ki[k], 1.0))
             cols.append((nc + nk + ki[k], age))
             cols.append((nc + 2 * nk + ci[c], age))
+            if k in WET:
+                cols += [(base + li[n], 1.0), (base + nl + ci[c], 1.0)]
             for i, vi in cols:
                 b[i] += w * vi * res
                 for j, vj in cols:
                     a[i][j] += w * vi * vj
         # extra wear per car is a spread around the compound's own, so it's held to sum to zero
-        for i in range(nc + 2 * nk, size):
+        for i in range(nc + 2 * nk, base):
             a[i][i] += 50.0
+        # both left free: a car that's quick in the wet is the car's, so a driver's wet number
+        # only ever comes from beating whoever drove the same car on the same laps
+        for i in range(base, size):
+            a[i][i] += 1e-6
         x = solve(a, b)
         car = {c: x[ci[c]] for c in cars}
         fuel = x[nc]
         step = {k: (x[nc + ki[k]] if ki[k] else 0.0) for k in comps}
         wear = {k: x[nc + nk + ki[k]] for k in comps}
         extra = {c: x[nc + 2 * nk + ci[c]] for c in cars}
+        wk["lapstep"] = {n: x[base + li[n]] for n in li}
+        wk["carwet"] = {c: x[base + nl + ci[c]] for c in cars} if nl else {}
         return car, fuel, step, wear, extra
+
+    def wet_of(self, x):
+        return self.wetskill[x[0]] if x[4] in WET else 0.0
 
     def pieces(self, wk):
         """each lap's fixed part, traffic, driver and incident, as plain lists"""
         y0, rd = wk["key"]
         car, fuel, step, wear, extra, mid = wk["car"], wk["fuel"], wk["step"], wk["wear"], wk["extra"], wk["mid"]
         fx, tr, dv, ic = [], [], [], []
+        lapstep, carwet = wk.get("lapstep", {}), wk.get("carwet", {})
         for d, c, n, y, k, age, t in wk["laps"]:
-            fx.append(car[c] + fuel * (n - mid) + step[k] + (wear[k] + extra[c]) * age)
+            f = car[c] + fuel * (n - mid) + step[k] + (wear[k] + extra[c]) * age
+            if k in WET:
+                f += lapstep.get(n, 0.0) + carwet.get(c, 0.0)
+            fx.append(f)
             tr.append(self.traffic[t])
-            dv.append(self.drv[(y0, d)])
+            dv.append(self.drv[(y0, d)] + (self.wetskill[d] if k in WET else 0.0))
             ic.append(self.inc[(y0, rd, d)])
         return fx, tr, dv, ic
 
@@ -319,7 +349,7 @@ class Model:
                 traffic, car = self.traffic, wk["car"]
                 for x, a, w in zip(wk["laps"], wk["fx"], wk["w"]):
                     s = week[(y0, rd, x[0])]
-                    s[0] += w * (x[3] - a + car[x[1]] - traffic[x[6]])
+                    s[0] += w * (x[3] - a + car[x[1]] - traffic[x[6]] - self.wet_of(x))
                     s[1] += w
             team_of = {}
             for wk in self.weeks:
@@ -367,12 +397,45 @@ class Model:
                 self.inc[key] = (off / self.sigma2) / prec
                 self.inc_var[key] = 1 / prec
                 self.inc_u[key] = t_weight(self.inc[key], self.tau2, self.nu_week)
+            # wet skill: each wet weekend is one reading (its wet laps against the same car on the
+            # same laps), with the lap scatter and the weekend swing as its spread; pulled to zero
+            # by how far apart drivers really are in the wet, itself read from the data
+            reads = defaultdict(lambda: [0.0, 0.0, None])
+            for wk in self.weeks:
+                if not wk["wet"]:
+                    continue
+                y0, rd = wk["key"]
+                for x, a, w in zip(wk["laps"], wk["fx"], wk["w"]):
+                    if x[4] in WET:
+                        s = reads[(y0, rd, x[0])]
+                        # the weekend's own swing isn't taken off: in a race that's wet throughout
+                        # it would swallow the very thing being read; the spread below allows for it
+                        s[0] += w * (x[3] - a - self.traffic[x[6]] - self.drv[(y0, x[0])])
+                        s[1] += w
+                        s[2] = x[1]
+            groups = defaultdict(list)
+            for (y0, rd, d), (sw, w, c) in reads.items():
+                if w >= 3:
+                    groups[(y0, rd, c)].append(((0, d), sw / w, 1 / (self.sigma2 / w + self.tau2)))
+            # only teammates on the same wet laps speak, same as the season levels
+            groups = [g for g in groups.values() if len(g) > 1]
+            cnt = defaultdict(int)
+            for g in groups:
+                for (_, d), _, _ in g:
+                    cnt[d] += 1
+            if groups:
+                skill, var = drivers_exact(groups, 1.0, self.wet2)
+                self.wetskill = defaultdict(float, {d: v for (_, d), v in skill.items()})
+                self.wet_var = {d: v for (_, d), v in var.items()}
+                self.wet_n = {d: cnt[d] for d in self.wet_var}
+                self.wet2 = max(statistics.mean(self.wetskill[d] ** 2 + self.wet_var[d] for d in self.wet_var), 1e-5)
             # lap weights from the t spread, then every spread from the data (EM)
             tot, cnt = 0.0, 0
             for wk in self.weeks:
                 y0, rd = wk["key"]
                 drv, inc, traffic = self.drv, self.inc, self.traffic
-                r = [x[3] - a - traffic[x[6]] - drv[(y0, x[0])] - inc[(y0, rd, x[0])] for x, a in zip(wk["laps"], wk["fx"])]
+                r = [x[3] - a - traffic[x[6]] - drv[(y0, x[0])] - inc[(y0, rd, x[0])] - self.wet_of(x)
+                     for x, a in zip(wk["laps"], wk["fx"])]
                 wk["w"] = [t_weight(v, self.sigma2, self.nu_lap) for v in r]
                 tot += sum(w * v * v for w, v in zip(wk["w"], r))
                 cnt += len(r)

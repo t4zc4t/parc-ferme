@@ -119,6 +119,17 @@ def why(notes):
     return None
 
 
+def wet_of(race, d, sec):
+    """a driver's wet pace over every season, against teammates on the same wet laps: quicker
+    is positive, and it's only shown with two wet races behind it"""
+    n = race.wet_n.get(d, 0)
+    if n < 2:
+        return {}
+    v, sd = race.wetskill[d], race.wet_var[d] ** 0.5
+    return {"wet": round(-sec(v), 3), "wetLow": round(-sec(v + Z80 * sd), 2), "wetHigh": round(-sec(v - Z80 * sd), 2),
+            "wetRaces": n}
+
+
 def season_page(year, weeks, race, quali, both, names, spread):
     ws = [w for w in weeks if w["year"] == year]
     if not ws:
@@ -281,6 +292,7 @@ def season_page(year, weeks, race, quali, both, names, spread):
                      "start": round(statistics.mean(start_gain[d]), 2) if len(start_gain[d]) >= 4 else None,
                      "over": round(statistics.mean(over[d]), 2) if len(over[d]) >= 4 else None,
                      "penalties": pens[d],
+                     **wet_of(race, d, sec),
                      "flagged": sorted(flagged[d], key=lambda f: f["round"])})
     rows.sort(key=lambda r: -r["pace"])
     for i, r in enumerate(rows):
@@ -291,7 +303,8 @@ def season_page(year, weeks, race, quali, both, names, spread):
     model = {"lapScatter": round(sec(race.sigma2 ** 0.5), 3), "weekendSwing": round(sec(race.tau2 ** 0.5), 3),
              "yearToYear": round(sec(race.omega2 ** 0.5), 3), "driverSpread": round(sec(spread), 3),
              "traffic": [round(sec(race.traffic[1]), 3), round(sec(race.traffic[2]), 3)],
-             "tails": {"laps": race.nu_lap, "weekends": race.nu_week}}
+             "tails": {"laps": race.nu_lap, "weekends": race.nu_week},
+             "wetSpread": round(sec(race.wet2 ** 0.5), 3), "wetRaces": sum(1 for wk in race.weeks if wk["wet"])}
     return {"year": year, "method": "model", "races": len(ws), "lap": round(lap, 1), "cars": cars, "drivers": rows,
             "model": model}
 
