@@ -89,12 +89,12 @@
     $('clock-for').textContent = 'The ' + (year + 1) + ' calendar isn\'t out yet, the countdown starts here once it is.';
     const foot = document.querySelector('.clock-foot .text-link');
     foot.textContent = 'The ' + year + ' calendar';
-    foot.href = '/schedule';
+    foot.href = '/races?y=' + year;
     let w;
     try { w = await PF.json('/data/wrapped/' + year + '.json'); } catch (e) { return; }
     $('at-track').querySelector('.at-title').textContent = year + ' in numbers';
     $('at-link').textContent = 'Season wrapped';
-    $('at-link').href = '/wrapped';
+    $('at-link').href = '/standings?y=' + year + '#wrapped';
     const fact = (label, who, n) => el('li', null, el('span', { class: 'at-year' }, label), who ? el('a', { href: PF.driverHref(who.id) }, who.name) : el('span'), el('span', { class: 'at-team' }, n));
     const lead = list => list && list[0];
     $('at-list').replaceChildren(...[
@@ -297,5 +297,24 @@
         el('td', { class: 'num mono pts' }, r.points)
       ));
     });
+  }
+
+  // the season's fastest car and the drivers who got most out of theirs
+  codHome();
+  async function codHome() {
+    let index, page;
+    try {
+      index = await PF.json('/data/ratings/index.json');
+      page = await PF.json('/data/ratings/' + index.years[0] + '.json');
+    } catch (e) { return; }
+    const car = page.cars[0];
+    if (!car) return;
+    const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+    $('cod-home-note').replaceChildren('Fastest car of ' + page.year + ': ', el('a', { href: '/teams/' + car.id }, car.team),
+      '. Quickest against their car:');
+    $('cod-home-list').replaceChildren(...page.drivers.slice(0, 3).map(d => el('li', null,
+      el('a', { href: PF.driverHref(d.id) }, d.name),
+      el('span', { class: 'dim' }, ' grade ' + d.grade + ', ' + nth(d.carRank) + ' fastest car'))));
+    $('cod-home').hidden = false;
   }
 })();

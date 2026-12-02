@@ -1372,3 +1372,12 @@ nav a { padding: 8px 10px; }
 .rt-profile td.pf-good { color: var(--text); background: color-mix(in srgb, var(--blood) 22%, transparent); }
 .rt-profile td.pf-weak { color: var(--dim); }
 .rt-how + .rt-how { margin-top: var(--gap); }
+/* upcoming rounds open to show every session */
+.rc-sched > summary { list-style: none; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.rc-sched > summary::-webkit-details-marker { display: none; }
+.rc-sched > summary .rc-soon::after { content: " · sessions"; color: var(--soft); }
+.rc-sched[open] > summary .rc-soon::after { content: " · hide"; }
+.rc-sched .srows { margin-top: 12px; }
+.known { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.known li { padding: 8px 0; border-top: 1px solid var(--line-2); }
+.known li:first-child { border-top: 0; }

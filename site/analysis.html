@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>F1 studies: car or driver, and the death of the DNF · Parc Fermé</title>
-<meta name="description" content="Long reads from 75 years of Formula 1 results: how much the car decides compared with the driver, and how retirements almost vanished from racing.">
+<title>F1 analysis: questions answered with data, and longer studies · Parc Fermé</title>
+<meta name="description" content="The questions F1 fans argue about, answered with the numbers and updated after every race, plus longer reads on how much the car decides and how retirements almost vanished.">
 <meta name="theme-color" content="#0B0909">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,12 +12,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <script src="/assets/theme.js"></script>
-<link rel="canonical" href="https://parc-ferme.pages.dev/studies">
+<link rel="canonical" href="https://parc-ferme.pages.dev/analysis">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Parc Fermé">
-<meta property="og:title" content="F1 studies: car or driver, and the death of the DNF · Parc Fermé">
-<meta property="og:description" content="Long reads from 75 years of Formula 1 results: how much the car decides compared with the driver, and how retirements almost vanished from racing.">
-<meta property="og:url" content="https://parc-ferme.pages.dev/studies">
+<meta property="og:title" content="F1 analysis: questions answered with data, and longer studies · Parc Fermé">
+<meta property="og:description" content="The questions F1 fans argue about, answered with the numbers and updated after every race, plus longer reads on how much the car decides and how retirements almost vanished.">
+<meta property="og:url" content="https://parc-ferme.pages.dev/analysis">
 <meta property="og:image" content="https://parc-ferme.pages.dev/assets/share.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -32,18 +32,15 @@
     </a>
     <nav aria-label="Main">
       <a href="/standings">Standings</a>
-      <a href="/schedule">Schedule</a>
       <a href="/races">Races</a>
       <a href="/drivers">Drivers</a>
       <a href="/teams">Teams</a>
       <a href="/circuits">Circuits</a>
       <a href="/compare">Compare</a>
-      <a href="/trivia">Trivia</a>
-      <details class="nav-more"><summary aria-current="page">More</summary><div class="nav-menu">
-        <a href="/wrapped">Season wrapped</a>
-        <a href="/studies" aria-current="page">Studies</a>
-        <a href="/questions">Questions</a>
-        <a href="/ratings">Car or driver</a>
+      <a href="/ratings">Car or driver</a>
+      <a href="/analysis" aria-current="page">Analysis</a>
+      <details class="nav-more"><summary>More</summary><div class="nav-menu">
+        <a href="/trivia">Trivia</a>
       </div></details>
     </nav>
   </div>
@@ -51,13 +48,32 @@
 
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
-    <h1 class="page-title">Studies</h1>
-    <nav class="s-index" id="s-index" aria-label="Studies"></nav>
+    <h1 class="page-title">Analysis</h1>
+    <div class="seg" role="group" aria-label="Jump to">
+      <a class="chip" href="#questions">Questions</a>
+      <a class="chip" href="#studies">Studies</a>
+      <a class="chip" href="/ratings">Car or driver</a>
+    </div>
   </section>
 
-  <section class="wrap block">
+  <section class="wrap block" id="questions">
+    <div class="block-head">
+      <h2>Questions</h2>
+      <span class="note mono">updated after every race</span>
+    </div>
+    <nav class="q-index" id="q-index" aria-label="Questions"></nav>
+    <div class="q-list" id="q-list"><p class="dim">Loading questions.</p></div>
+  </section>
+
+  <section class="wrap block" id="studies">
+    <div class="block-head">
+      <h2>Studies</h2>
+      <span class="note mono">longer reads</span>
+    </div>
+    <nav class="s-index" id="s-index" aria-label="Studies"></nav>
     <div class="s-list" id="s-list"><p class="dim">Loading studies.</p></div>
   </section>
+<!-- directory --><!-- /directory -->
 </main>
 
 <footer>
@@ -69,7 +85,7 @@
 
 <script src="/assets/common.js"></script>
 <script src="/assets/charts.js"></script>
-<script src="/assets/studies.js"></script>
+<script src="/assets/analysis.js"></script>
 <script src="/assets/search.js"></script>
 </body>
 </html>

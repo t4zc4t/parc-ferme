@@ -60,4 +60,32 @@
   $('t-drivers').replaceChildren(...t.drivers.map(d => el('tr', null,
     el('td', { class: 'driver' }, PF.driverLink(d.id, d.name)), el('td', { class: 'mono dim' }, d.years),
     el('td', { class: 'num mono' }, d.races), el('td', { class: 'num mono' }, d.wins), el('td', { class: 'num mono opt' }, d.podiums))));
+
+  // the car from the ratings, every season it was rated
+  car();
+  async function car() {
+    let index;
+    try { index = await PF.json('/data/ratings/index.json'); } catch (e) { return; }
+    const names = { top: 'top speed', power: 'power', traction: 'traction', slow: 'slow corners', medium: 'medium corners', fast: 'fast corners', wear: 'tyre wear', stop: 'pit stops' };
+    const gap = v => v == null ? '–' : v === 0 ? 'fastest' : '+' + v.toFixed(3) + 's';
+    const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+    const rows = [];
+    for (const y of index.years) {
+      let page;
+      try { page = await PF.json('/data/ratings/' + y + '.json'); } catch (e) { continue; }
+      const c = page.cars.find(x => x.id === t.id);
+      if (!c) continue;
+      const ranks = Object.entries(c.ranks || {}).sort((a, b) => a[1] - b[1]);
+      const best = ranks.slice(0, 2).map(([k, r]) => names[k] + ' (' + nth(r) + ')').join(', ');
+      const worst = ranks.slice(-2).reverse().map(([k, r]) => names[k] + ' (' + nth(r) + ')').join(', ');
+      rows.push(el('tr', null,
+        el('td', { class: 'mono' }, el('a', { href: '/ratings?y=' + y }, String(y))),
+        el('td', { class: 'num mono' }, nth(c.rank) + ' of ' + page.cars.length),
+        el('td', { class: 'num mono opt' }, gap(c.quali)), el('td', { class: 'num mono opt' }, gap(c.race)),
+        el('td', null, best || '–'), el('td', { class: 'opt dim' }, worst || '–')));
+    }
+    if (!rows.length) return;
+    $('t-car-rows').replaceChildren(...rows);
+    $('t-car').hidden = false;
+  }
 })();
