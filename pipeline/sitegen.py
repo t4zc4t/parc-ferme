@@ -1,4 +1,5 @@
 """Store -> site/*.json for the pages. No API calls."""
+import re
 import statistics
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -67,12 +68,12 @@ class Names:
         return self.teams.get(cid, {}).get("name", cid)
 
 
-def row_out(r, names):
+def row_out(r, names, lead_laps=None):
     return {
         "pos": r["text"] if r["text"] not in (None, "") else r["pos"],
         "id": r["d"], "driver": names.driver(r["d"]), "code": names.code(r["d"]),
         "team": names.team(r["c"]), "grid": r.get("grid"),
-        "gap": r.get("time") or r.get("status"), "points": r.get("pts", 0),
+        "gap": compare.finish_gap(r, lead_laps), "points": r.get("pts", 0),
     }
 
 
@@ -139,7 +140,7 @@ def home(season, names):
             "round": sprint["round"], "name": sprint["name"],
             "provisional": "SR" in (sprint.get("provisional") or []),
             "dateLabel": f"{start.day} {start.strftime('%b %Y')}",
-            "results": [row_out(r, names) for r in sprint["sprint"][:10]],
+            "results": [row_out(r, names, sprint["sprint"][0].get("laps")) for r in sprint["sprint"][:10]],
         }
     if last:
         start = when(last["sessions"]["R"])
@@ -147,7 +148,7 @@ def home(season, names):
             "round": last["round"], "name": last["name"],
             "provisional": "R" in (last.get("provisional") or []),
             "dateLabel": f"{start.day} {start.strftime('%b %Y')}",
-            "results": [row_out(r, names) for r in last["results"][:10]],
+            "results": [row_out(r, names, last["results"][0].get("laps")) for r in last["results"][:10]],
         }
     return out
 

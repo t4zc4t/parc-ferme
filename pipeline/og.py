@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 
+import compare
 import store
 
 try:
@@ -137,7 +138,7 @@ def race_card(race, track):
         d.rectangle((64, y, 70, y + 76), fill=PODIUM[i])
         d.text((96, y + 38), f"P{i + 1}", font=font("mono", 28), fill=PODIUM[i], anchor="lm")
         d.text((170, y + 38), r["name"], font=fit(d, r["name"], "bold", 34, right - 170 - 200, 22), fill=TEXT, anchor="lm")
-        side = (r.get("time") or "") if i == 0 or label == "Qualifying" else (r.get("time") or r.get("status") or "")
+        side = (r.get("time") or "") if i == 0 or label == "Qualifying" else compare.finish_gap(r, top[0].get("laps"))
         d.text((right - 24, y + (26 if side else 38)), r["team"], font=font("reg", 22), fill=DIM, anchor="rm")
         if side:
             d.text((right - 24, y + 54), side, font=font("mono", 22), fill=SOFT, anchor="rm")

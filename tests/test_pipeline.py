@@ -369,3 +369,12 @@ class Ratings(unittest.TestCase):
         for d in self.page("2025.json")["drivers"]:
             self.assertLessEqual(d["low"] - 1e-9, d["high"])
             self.assertTrue(1 <= d["grade"] <= 99)
+
+
+class FinishGapTest(unittest.TestCase):
+    def test_lapped_cars_show_laps_down(self):
+        import compare
+        self.assertEqual(compare.finish_gap({"laps": 56, "status": "Lapped", "time": "+22.479"}, 57), "+1 lap")
+        self.assertEqual(compare.finish_gap({"laps": 55, "status": "+2 Laps"}, 57), "+2 laps")
+        self.assertEqual(compare.finish_gap({"laps": 57, "status": "Finished", "time": "+3.104"}, 57), "+3.104")
+        self.assertEqual(compare.finish_gap({"laps": 30, "status": "Engine"}, 57), "Engine")

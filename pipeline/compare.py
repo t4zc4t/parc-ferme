@@ -1,5 +1,16 @@
 """Data for the compare page: a search list of every driver and one results file each."""
+import re
 from collections import defaultdict
+
+
+def finish_gap(r, lead_laps):
+    """what to show behind the winner: a lapped car's time is only when it crossed the
+    line a lap or more down, so it gets laps down instead"""
+    down = (lead_laps or 0) - (r.get("laps") or 0)
+    status = r.get("status") or ""
+    if down > 0 and (status == "Lapped" or re.match(r"\+\d", status)):
+        return f"+{down} lap" + ("s" if down > 1 else "")
+    return r.get("time") or status
 
 
 def is_pole(rnd, quali, row):

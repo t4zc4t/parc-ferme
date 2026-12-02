@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 import store
 
-from compare import classified, is_pole
+from compare import classified, finish_gap, is_pole
 
 NOT_STARTED = {"W", "F", "E"}       # withdrawn, failed to qualify, excluded
 MIN_CIRCUIT = 15                     # races held before a circuit gets its own facts
@@ -487,7 +487,7 @@ def build(seasons, names, today=None):
                  nm(top[0]["d"]), [nm(x["d"]) for x in top[1:]],
                  f"{nm(top[0]['d'])} won the {year} {r['name']} for {names.team(top[0]['c'])}, ahead of {nm(top[1]['d'])}.",
                  link_race(year, r["round"]), f"The {year} {short(r['name'])}",
-                 table=[[f"P{x['pos']} {nm(x['d'])}", x["time"] or x["status"] or "", None] for x in top[:3]])
+                 table=[[f"P{x['pos']} {nm(x['d'])}", finish_gap(x, top[0].get("laps")) or "", None] for x in top[:3]])
 
     # this season
     rnds = [r for r in current["rounds"] if r["results"]]

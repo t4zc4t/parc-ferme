@@ -201,9 +201,10 @@ PF.replay = async function (race, { year, round, byId, chart, sprint, early }) {
   const finalGap = id => {
     const r = byId.get(id);
     if (id === race.results[0].id) return 'Winner';
-    if (/^\+[\d:.]+$/.test(r.time || '')) return r.time;
+    // a lapped car's time is when it crossed the line, not a gap, so laps down come first
     const down = lapsDown(id);
-    return down ? '+' + down + (down === 1 ? ' lap' : ' laps') : '';
+    if (down) return '+' + down + (down === 1 ? ' lap' : ' laps');
+    return /^\+[\d:.]+$/.test(r.time || '') ? r.time : '';
   };
   // how long ago car a went past the spot where car b is now, the gap you'd time on the road
   const roadGap = (a, b, t) => {
