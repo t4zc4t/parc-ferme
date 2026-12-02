@@ -61,7 +61,8 @@ export default {
       return new Response("Not found", { status: 404 });
     }
     const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
-    if (!(await signedByGitHub(token))) {
+    // a mangled token is a plain no, not a crash
+    if (!(await signedByGitHub(token).catch(() => false))) {
       return new Response("Not allowed", { status: 403 });
     }
     const res = await fetch("https://livetiming.formula1.com" + clip);
