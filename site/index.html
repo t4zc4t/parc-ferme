@@ -34,18 +34,15 @@
     </a>
     <nav aria-label="Main">
       <a href="/standings">Standings</a>
-      <a href="/schedule">Schedule</a>
       <a href="/races">Races</a>
       <a href="/drivers">Drivers</a>
       <a href="/teams">Teams</a>
       <a href="/circuits">Circuits</a>
       <a href="/compare">Compare</a>
-      <a href="/trivia">Trivia</a>
+      <a href="/ratings">Car or driver</a>
+      <a href="/analysis">Analysis</a>
       <details class="nav-more"><summary>More</summary><div class="nav-menu">
-        <a href="/wrapped">Season wrapped</a>
-        <a href="/studies">Studies</a>
-        <a href="/questions">Questions</a>
-        <a href="/ratings">Car or driver</a>
+        <a href="/trivia">Trivia</a>
       </div></details>
     </nav>
   </div>
@@ -76,7 +73,7 @@
       </div>
       <div class="clock-foot">
         <p class="clock-for" id="clock-for"></p>
-        <a class="text-link" href="/schedule">Full weekend schedule</a>
+        <a class="text-link" href="/races">Full weekend schedule</a>
       </div>
     </div>
     <div class="at-track" id="at-track" hidden>
@@ -147,6 +144,15 @@
           <summary>How the chances work</summary>
           <p id="title-fine"></p>
         </details>
+      </section>
+
+      <section id="cod-home" class="block" hidden>
+        <div class="block-head">
+          <h2>Car or driver</h2>
+          <a class="text-link" href="/ratings">Every car and driver</a>
+        </div>
+        <p class="label" id="cod-home-note"></p>
+        <ol class="result-list" id="cod-home-list"></ol>
       </section>
     </div>
   </div>

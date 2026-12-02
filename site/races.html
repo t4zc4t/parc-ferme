@@ -32,18 +32,15 @@
     </a>
     <nav aria-label="Main">
       <a href="/standings">Standings</a>
-      <a href="/schedule">Schedule</a>
       <a href="/races" aria-current="page">Races</a>
       <a href="/drivers">Drivers</a>
       <a href="/teams">Teams</a>
       <a href="/circuits">Circuits</a>
       <a href="/compare">Compare</a>
-      <a href="/trivia">Trivia</a>
+      <a href="/ratings">Car or driver</a>
+      <a href="/analysis">Analysis</a>
       <details class="nav-more"><summary>More</summary><div class="nav-menu">
-        <a href="/wrapped">Season wrapped</a>
-        <a href="/studies">Studies</a>
-        <a href="/questions">Questions</a>
-        <a href="/ratings">Car or driver</a>
+        <a href="/trivia">Trivia</a>
       </div></details>
     </nav>
   </div>
@@ -58,6 +55,30 @@
       <button type="button" class="season-step" id="next-year" aria-label="Next season">→</button>
       <span class="label" id="year-note"></span>
     </div>
+    <details class="cal-add">
+      <summary class="chip">Add to calendar</summary>
+      <div class="cal-menu">
+        <div class="cal-row">
+          <p class="cal-name">Every session<span class="cal-note">practice, qualifying, sprints and races</span></p>
+          <div class="cal-links">
+            <a class="chip" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fall.ics" rel="noopener" target="_blank">Google</a>
+            <a class="chip" href="webcal://parc-ferme.pages.dev/calendar/all.ics">Apple</a>
+            <a class="chip" href="https://outlook.live.com/calendar/0/addfromweb?url=https%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fall.ics&amp;name=Parc%20Ferm%C3%A9%20every%20session" rel="noopener" target="_blank">Outlook</a>
+            <a class="chip" href="/calendar/all.ics" download>.ics file</a>
+          </div>
+        </div>
+        <div class="cal-row">
+          <p class="cal-name">Qualifying and races<span class="cal-note">plus sprints, no practice</span></p>
+          <div class="cal-links">
+            <a class="chip" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fraces.ics" rel="noopener" target="_blank">Google</a>
+            <a class="chip" href="webcal://parc-ferme.pages.dev/calendar/races.ics">Apple</a>
+            <a class="chip" href="https://outlook.live.com/calendar/0/addfromweb?url=https%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fraces.ics&amp;name=Parc%20Ferm%C3%A9%20qualifying%20and%20races" rel="noopener" target="_blank">Outlook</a>
+            <a class="chip" href="/calendar/races.ics" download>.ics file</a>
+          </div>
+        </div>
+        <p class="cal-fine">Times show in your own time zone and your calendar keeps itself up to date when sessions move.</p>
+      </div>
+    </details>
     <div class="filters" role="search">
       <input class="field" type="search" id="race-q" placeholder="Filter by race, country, winner or team" aria-label="Filter races" autocomplete="off">
       <select class="field" id="race-team" aria-label="Winning team"><option value="">Any winning team</option></select>
@@ -67,6 +88,14 @@
         <button type="button" class="chip" data-show="soon" aria-pressed="false">Upcoming</button>
       </div>
     </div>
+  </section>
+
+  <section class="wrap block" id="focus-block" hidden>
+    <div class="block-head">
+      <h2 id="focus-title">This weekend</h2>
+      <span class="note mono" id="focus-note"></span>
+    </div>
+    <div class="panel weekend" id="weekend"></div>
   </section>
 
   <section class="wrap block">

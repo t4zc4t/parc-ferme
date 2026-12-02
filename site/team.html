@@ -25,18 +25,15 @@
     </a>
     <nav aria-label="Main">
       <a href="/standings">Standings</a>
-      <a href="/schedule">Schedule</a>
       <a href="/races">Races</a>
       <a href="/drivers">Drivers</a>
       <a href="/teams" aria-current="page">Teams</a>
       <a href="/circuits">Circuits</a>
       <a href="/compare">Compare</a>
-      <a href="/trivia">Trivia</a>
+      <a href="/ratings">Car or driver</a>
+      <a href="/analysis">Analysis</a>
       <details class="nav-more"><summary>More</summary><div class="nav-menu">
-        <a href="/wrapped">Season wrapped</a>
-        <a href="/studies">Studies</a>
-        <a href="/questions">Questions</a>
-        <a href="/ratings">Car or driver</a>
+        <a href="/trivia">Trivia</a>
       </div></details>
     </nav>
   </div>
@@ -55,6 +52,14 @@
       <h2 class="panel-title">Season by season</h2>
       <p class="panel-note">Constructors' position each year, taller is better. Title years in gold, a red cap for a season with a win. The constructors' title began in 1958.</p>
       <div class="tm-chart" id="t-chart"></div>
+    </div>
+  </section>
+  <section class="wrap block" id="t-car" hidden>
+    <div class="panel">
+      <h2 class="panel-title">The car, 2023 on</h2>
+      <p class="panel-note">Its pace with the drivers taken out, and where it ranked on each part, from the <a class="text-link" href="/ratings">car or driver</a> model. 1 is best.</p>
+      <div class="table-box"><table><thead><tr><th scope="col">Season</th><th scope="col" class="num">Car</th><th scope="col" class="num opt">Qualifying</th><th scope="col" class="num opt">Race pace</th><th scope="col">Best at</th><th scope="col" class="opt">Weakest at</th></tr></thead>
+      <tbody id="t-car-rows"></tbody></table></div>
     </div>
   </section>
   <section class="wrap block ct-cols two">

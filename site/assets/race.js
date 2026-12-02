@@ -539,4 +539,19 @@
         el('span', { class: 'pit-lap' }, 'lap ' + lap));
     }));
   }
+
+  // what the ratings know about this weekend: radio, race control, and anyone far off their level
+  if (year >= 2023) known();
+  async function known() {
+    let page;
+    try { page = await PF.json('/data/ratings/' + year + '.json'); } catch (e) { return; }
+    const rows = [];
+    page.drivers.forEach(d => (d.flagged || []).filter(f => f.round === round).forEach(f => rows.push([d, f])));
+    if (!rows.length) return;
+    rows.sort((a, b) => (a[1].off == null ? 0 : 1) - (b[1].off == null ? 0 : 1));
+    $('known').replaceChildren(...rows.map(([d, f]) => el('li', null,
+      el('a', { href: PF.driverHref(d.id) }, d.name), ' ',
+      el('span', { class: 'dim' }, f.off == null ? f.why : f.why + ', ' + Math.abs(f.off).toFixed(2) + 's a lap ' + (f.off > 0 ? 'slower' : 'quicker') + ' than usual'))));
+    $('known-panel').hidden = false;
+  }
 })();

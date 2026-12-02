@@ -20,9 +20,9 @@
   async function load() {
     if (items) return;
     items = [
-      ['Standings', '/standings', 'Page'], ['Schedule', '/schedule', 'Page'], ['Drivers', '/drivers', 'Page'],
-      ['Compare drivers', '/compare', 'Page'], ['Races', '/races', 'Page'], ['Studies', '/studies', 'Page'], ['Questions', '/questions', 'Page'], ['Trivia and quiz', '/trivia', 'Page'],
-      ['Teams', '/teams', 'Page'], ['Circuits', '/circuits', 'Page'], ['Season wrapped', '/wrapped', 'Page'],
+      ['Standings', '/standings', 'Page'], ['Races and calendar', '/races', 'Page'], ['Drivers', '/drivers', 'Page'],
+      ['Compare drivers', '/compare', 'Page'], ['Analysis', '/analysis', 'Page'], ['Car or driver', '/ratings', 'Page'], ['Trivia and quiz', '/trivia', 'Page'],
+      ['Teams', '/teams', 'Page'], ['Circuits', '/circuits', 'Page'], ['Season wrapped', '/standings', 'Page'],
     ].map(([name, href, kind]) => ({ name, href, kind, rank: 1 }));
     const get = p => PF.json(p).catch(() => null);
     const [people, grid, schedule, qs, studies, index, teams, circuits] = await Promise.all([
@@ -42,8 +42,8 @@
       name: schedule.season + ' ' + r.name, extra: r.circuit.name + ' ' + r.circuit.locality + ' ' + r.circuit.country,
       kind: 'Round ' + r.round, href: '/races/' + schedule.season + '/' + r.round, rank: 2 }));
     if (index) index.years.forEach(y => items.push({ name: y.year + ' season', extra: String(y.year), kind: y.races + ' races', href: '/races?y=' + y.year, rank: 1 }));
-    if (qs) qs.questions.forEach(q => items.push({ name: q.q, kind: 'Question', href: '/questions#' + q.id, rank: 1 }));
-    if (studies) studies.studies.forEach(s => items.push({ name: s.title || s.q || s.id, extra: s.answer || '', kind: 'Study', href: '/studies#' + s.id, rank: 1 }));
+    if (qs) qs.questions.forEach(q => items.push({ name: q.q, kind: 'Question', href: '/analysis#' + q.id, rank: 1 }));
+    if (studies) studies.studies.forEach(s => items.push({ name: s.title || s.q || s.id, extra: s.answer || '', kind: 'Study', href: '/analysis#' + s.id, rank: 1 }));
     items.forEach(it => { it.hay = fold(it.name + ' ' + (it.extra || '')); });
   }
   const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

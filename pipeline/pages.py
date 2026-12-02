@@ -12,7 +12,7 @@ SITE = "https://parc-ferme.pages.dev"
 ROOT = Path(__file__).resolve().parent.parent / "site"
 DATA = ROOT / "data"
 DEFAULT_IMAGE = f"{SITE}/assets/share.png"
-STATIC = ["", "standings", "schedule", "trivia", "drivers", "teams", "circuits", "wrapped", "compare", "races", "questions", "studies", "ratings"]
+STATIC = ["", "standings", "races", "drivers", "teams", "circuits", "compare", "ratings", "analysis", "trivia"]
 
 
 def read(p):
@@ -154,8 +154,9 @@ def career_page(template, p):
     desc += "."
     person = {"@context": "https://schema.org", "@type": "Person", "name": p["name"], "jobTitle": "Racing driver"}
     static = f'<section class="wrap block" id="static-summary"><p class="lede">{escape(desc)}</p></section>'
-    return fill(template, f"/drivers/{p['id']}", title, desc, "p-name", p["name"],
-                extra_head=f'<script type="application/ld+json">{json.dumps(person)}</script>\n', static=static)
+    return fill(template, f"/drivers/{p['id']}", title, desc, "d-last", p["last"],
+                extra_head=f'<script type="application/ld+json">{json.dumps(person)}</script>\n',
+                swap={'id="d-first"></span>': f'id="d-first">{escape(p["first"])}</span>'}, static=static)
 
 
 def link_list(items, cls="static-links"):
@@ -210,17 +211,25 @@ def directory(name):
         return '<h2>Every constructor</h2>' + link_list(
             (f'/teams/{t["id"]}', t["name"], f' {t["first"]}–{t["last"]}, {plural(t["wins"], "win")}') for t in ts)
     if name == "races":
-        out = []
+        # this season's calendar first, then every season's races
+        out = [f'<h2>{year} calendar</h2>' + link_list(
+            (f'/races/{year}/{r["round"]}' if r.get("winner") else f'/circuits/{r["circuit"]["id"]}', r["name"],
+             f' round {r["round"]}, {r["race"][:10]}') for r in sched["rounds"])]
         for y in read(DATA / "races" / "index.json")["years"]:
             season = read(DATA / "races" / f"{y['year']}.json")
             items = [(f'/races/{y["year"]}/{r["round"]}', r["name"], "") for r in season["rounds"] if r.get("winner") or r.get("page")]
             if items:
                 out.append(f'<h2>{y["year"]}</h2>' + link_list(items, "static-links inline"))
         return "".join(out)
-    if name == "schedule":
-        return f'<h2>{year} calendar</h2>' + link_list(
-            (f'/races/{year}/{r["round"]}' if r.get("winner") else f'/circuits/{r["circuit"]["id"]}', r["name"],
-             f' round {r["round"]}, {r["race"][:10]}') for r in sched["rounds"])
+    if name == "analysis":
+        parts = []
+        if (DATA / "questions.json").exists():
+            parts.append('<h2>Questions</h2>' + link_list(
+                (f'/analysis#{q["id"]}', q["q"], f' {q["answer"]}') for q in read(DATA / "questions.json")["questions"]))
+        if (DATA / "studies.json").exists():
+            parts.append('<h2>Studies</h2>' + link_list(
+                (f'/analysis#{x["id"]}', x["title"], f' {x["answer"]}') for x in read(DATA / "studies.json")["studies"]))
+        return "".join(parts)
     if name == "standings":
         home = read(DATA / "home.json")
         return (f'<h2>{year} drivers, {escape(home["standingsNote"])}</h2>' + link_list(
@@ -239,7 +248,7 @@ START, END = "<!-- directory -->", "<!-- /directory -->"
 
 def write_directories():
     """fill the marked block on the list pages, replaced on every build"""
-    for name in ("", "drivers", "circuits", "teams", "races", "schedule", "standings"):
+    for name in ("", "drivers", "circuits", "teams", "races", "analysis", "standings"):
         path = ROOT / f"{name or 'index'}.html"
         t = path.read_text()
         if START not in t:
@@ -383,7 +392,7 @@ def build():
                 day = season_end.get(data.get("last")) or latest
             urls.append((f"{SITE}/{url}/{x['id']}", min(day, latest)))
             count += 1
-    career_tpl = (ROOT / "career.html").read_text()
+    career_tpl = (ROOT / "driver.html").read_text()
     for src in sorted((DATA / "careers").glob("*.json")):
         if src.stem in grid:
             continue

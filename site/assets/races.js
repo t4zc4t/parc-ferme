@@ -1,14 +1,20 @@
-// race explorer: every round of a season
+// races: this weekend and the calendar with every session up top, then every round of any season
 (async function () {
   const { $, el } = PF;
-  let index;
+  let index, sched = null;
   try {
-    index = await PF.json('/data/races/index.json');
+    [index, sched] = await Promise.all([PF.json('/data/races/index.json'), PF.json('/data/schedule.json').catch(() => null)]);
   } catch (e) {
     $('rounds').replaceChildren(el('p', { class: 'dim' }, 'The race list could not be loaded right now.'));
     return;
   }
   PF.stamp();
+  PF.watch();
+  const now = Date.now();
+  // the next weekend that isn't over, same rule as the homepage
+  const focus = sched && sched.rounds.find(r => !PF.weekendOver(r, now));
+  const nxt = sched && PF.nextSession(sched, now);
+  const sessionsOf = round => sched ? (sched.rounds.find(r => r.round === round) || {}).sessions : null;
 
   const years = index.years.filter(y => y.races > 0 || y === index.years[0]).map(y => y.year);
   const asked = +new URLSearchParams(location.search).get('y');
@@ -37,6 +43,54 @@
 
   go(year);
 
+  function pill(status, isNext) {
+    const text = status === 'live' ? 'Live' : status === 'done' ? 'Done' : isNext ? 'Next' : 'Later';
+    return el('span', { class: 'pill pill-' + (isNext && status === 'upcoming' ? 'next' : status) }, text);
+  }
+
+  function sessionRow(r, s) {
+    const status = PF.status(s, now);
+    const isNext = nxt && nxt.session === s;
+    let outcome = null;
+    if (s.top3.length) {
+      outcome = el('span', { class: 'podium3' },
+        ...s.top3.map((t, i) => el(t.id ? 'a' : 'span', { href: t.id ? '/drivers/' + t.id : null, class: 'podium3-item', title: t.driver + ', ' + t.team },
+          el('span', { class: 'mono dim' }, 'P' + (i + 1) + ' '), t.code)));
+    } else if (status === 'done') {
+      const timesheet = ['FP1', 'FP2', 'FP3', 'SQ'].includes(s.type);
+      const old = now - Date.parse(s.end) > 24 * 3600e3;
+      outcome = el('span', { class: 'dim small' }, timesheet
+        ? (old ? 'No times were published for this session.' : 'Times usually land within the hour.')
+        : 'Result usually lands a few hours after the session.');
+    }
+    return el('li', { class: 'srow srow-' + status + (isNext ? ' srow-next' : '') },
+      el('span', { class: 'srow-when mono' }, PF.dayTime(s.start)),
+      el('span', { class: 'srow-label' }, s.label),
+      pill(status, isNext),
+      el('span', { class: 'srow-out' }, outcome)
+    );
+  }
+
+  function weekend(r) {
+    $('focus-block').hidden = false;
+    const started = Date.parse(r.sessions[0].start) <= now;
+    $('focus-title').textContent = started ? 'This weekend' : 'Next weekend';
+    $('focus-note').textContent = 'Round ' + r.round + ' of ' + sched.rounds.length + (r.sprint ? ', sprint weekend' : '');
+    $('weekend').append(
+      el('div', { class: 'weekend-head' },
+        el('span', { class: 'weekend-name' }, r.name),
+        el('span', { class: 'weekend-place' }, r.circuit.name + ', ' + r.circuit.locality + ', ' + r.circuit.country)
+      ),
+      el('ul', { class: 'srows' }, ...r.sessions.map(s => sessionRow(r, s)))
+    );
+    if (r.winner) $('weekend').append(el('div', { class: 'go-row' }, raceLink(r, sched.season)));
+  }
+
+
+  function raceLink(r, y) {
+    return el('a', { class: 'go', href: '/races/' + y + '/' + r.round }, 'Race page');
+  }
+
   async function go(y) {
     if (!y) return;
     year = y;
@@ -52,6 +106,10 @@
       return;
     }
     if (y !== year) return;
+    // this weekend's sessions only belong on the season they're in
+    const live = sched && y === sched.season && focus;
+    $('focus-block').hidden = !live;
+    if (live) { $('weekend').replaceChildren(); weekend(focus); }
     const done = season.rounds.filter(r => r.done).length;
     const info = index.years.find(x => x.year === y);
     $('year-note').textContent = done + ' of ' + season.rounds.length + ' races run' +
@@ -101,6 +159,13 @@
       return el('a', { class: 'race-card is-soon', href: '/races/' + year + '/' + r.round }, ...body);
     }
     body.push(el('span', { class: 'rc-soon' }, r.done ? 'No result' : 'Upcoming'));
+    const sessions = sched && year === sched.season && !r.done ? sessionsOf(r.round) : null;
+    if (sessions) {
+      // every session in the viewer's own time
+      return el('details', { class: 'race-card is-soon rc-sched' },
+        el('summary', null, ...body),
+        el('ul', { class: 'srows srows-small' }, ...sessions.map(x => sessionRow(r, x))));
+    }
     return el('div', { class: 'race-card is-soon' }, ...body);
   }
 })();

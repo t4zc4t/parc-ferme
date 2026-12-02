@@ -4,21 +4,76 @@
   const id = (location.pathname.match(/\/drivers\/([a-z0-9_-]+)/i) || [])[1]
     || new URLSearchParams(location.search).get('id');
 
-  let d;
-  try {
-    if (!id) throw new Error('no driver');
-    d = await PF.json('/data/drivers/' + id + '.json');
-  } catch (e) {
+  // everyone since 1950 has a career file, the current grid also has a season file
+  let d = null, p = null;
+  if (id) {
+    await PF.loadGrid();
+    const onGrid = !PF.grid || PF.grid.has(id);
+    [d, p] = await Promise.all([onGrid ? PF.json('/data/drivers/' + id + '.json').catch(() => null) : null,
+      PF.json('/data/careers/' + encodeURIComponent(id) + '.json').catch(() => null)]);
+  }
+  if (!d && !p) {
     $('d-last').textContent = 'Driver not found';
-    $('d-meta').textContent = 'That driver isn\'t on this season\'s grid. Head back to the full list.';
+    $('d-meta').textContent = 'There\'s no driver at this address. Head back to the full list.';
     return;
   }
 
   PF.stamp();
-  hero(d);
   $('static-summary')?.remove();
-  season(d);
-  career(d);
+  if (d) {
+    hero(d);
+    season(d);
+    career(d);
+  } else {
+    past(p);
+  }
+  if (p) wins(p);
+  const rated = d ? d.season.year : Math.max(0, ...p.seasons.map(x => x.year).filter(y => y >= 2023));
+  if (rated) carOrDriver(rated, id);
+
+  // a driver who isn't on this year's grid: who they were and their whole career
+  function past(p) {
+    $('d-num').textContent = p.number || p.code || '';
+    $('d-first').textContent = p.first;
+    $('d-last').textContent = p.last;
+    $('d-kicker').textContent = (p.code ? p.code + ' ' : '') + 'Former driver';
+    const yrs = p.seasons.map(x => x.year);
+    const span = yrs[0] === yrs[yrs.length - 1] ? 'in ' + yrs[0] : 'from ' + yrs[0] + ' to ' + yrs[yrs.length - 1];
+    document.title = p.name + ': F1 career, wins and seasons · Parc Fermé';
+    $('d-meta').textContent = [p.nat, p.dob ? 'born ' + new Date(p.dob + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : null].filter(Boolean).join(', ') +
+      (p.nat || p.dob ? '. ' : '') + 'Raced in Formula 1 ' + span + ' for ' + p.teams.map(t => t.name).join(', ') + '.';
+    $('d-links').replaceChildren(
+      el('a', { class: 'go', href: '/compare?a=' + encodeURIComponent(p.id) }, 'Compare with anyone'),
+      PF.shareButton(() => ({ title: p.name, text: p.name + ' in Formula 1', url: '/drivers/' + p.id })));
+    $('career-block').hidden = false;
+    $('career-note').textContent = p.seasons.length + (p.seasons.length === 1 ? ' season' : ' seasons') + ' from ' + yrs[0];
+    const pct = n => p.starts ? Math.round(100 * n / p.starts) + '% of races' : '';
+    $('career-tiles').append(
+      tile('Races', p.starts, yrs[0] + '–' + yrs[yrs.length - 1]),
+      tile('Wins', p.wins, pct(p.wins), p.wins ? 'tile-hot' : ''),
+      tile('Podiums', p.podiums, pct(p.podiums)),
+      tile('Poles', p.poles, pct(p.poles)),
+      tile('Titles', p.titles.length, p.titles.length ? p.titles.join(', ') : 'never champion', p.titles.length ? 'tile-gold' : ''),
+      tile('Best finish', p.best ? 'P' + p.best : '–', p.wins ? '' : 'never won'));
+    chart(p.seasons, 0);
+    $('season-rows').replaceChildren(...[...p.seasons].reverse().map(x => el('tr', { class: x.pos === '1' ? 'champ' : null },
+      el('td', { class: 'mono' }, el('a', { href: '/standings?y=' + x.year }, x.year)),
+      el('td', { class: 'team' }, x.teams.join(', ')),
+      el('td', { class: 'mono' }, x.races),
+      el('td', { class: 'mono' }, x.wins || 0),
+      el('td', { class: 'mono pos' }, /^\d+$/.test(x.pos || '') ? 'P' + x.pos : 'NC', x.pos === '1' ? el('span', { class: 'crown' }, ' Champion') : null),
+      el('td', { class: 'num mono pts' }, x.pts ?? '–'))));
+  }
+
+  // every win, each one a link to its race
+  function wins(p) {
+    if (!p.winList || !p.winList.length) return;
+    $('wins-block').hidden = false;
+    $('wins-title').textContent = p.winList.length === 1 ? 'The win' : 'All ' + p.winList.length + ' wins';
+    $('win-list').replaceChildren(...[...p.winList].reverse().map(w => el('li', null,
+      el('a', { href: '/races/' + w.year + '/' + w.round }, w.year + ' ' + w.name),
+      el('span', { class: 'dim' }, ' ' + w.team + (w.grid ? ', from P' + w.grid : '')))));
+  }
 
   function hero(d) {
     $('d-num').textContent = d.number || d.code;
@@ -110,7 +165,6 @@
       $('form-note').textContent = 'Last five races: ' + now.toFixed(1) + ' points a race, ' + trend + ' the season\'s ' + all.toFixed(1) + '.';
       $('form-note').hidden = false;
     }
-    carOrDriver(s.year, d.id || id);
 
     // round by round
     const strip = $('strip');
