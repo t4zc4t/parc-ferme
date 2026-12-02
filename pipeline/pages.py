@@ -4,7 +4,8 @@ The pages still draw everything with JavaScript, but search engines and link pre
 get a proper title, description and a plain result summary without running any.
 """
 import json
-from datetime import date
+from datetime import date, datetime
+from email.utils import format_datetime
 from html import escape
 from pathlib import Path
 
@@ -418,4 +419,31 @@ def build():
         '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <sitemap><loc>{SITE}/sitemaps/{part}.xml</loc><lastmod>{max(d for _, d in rows)}</lastmod></sitemap>\n"
                   for part, rows in parts.items()) + "</sitemapindex>\n")
+    feed_xml()
     print(f"wrote {count} pages and a sitemap of {len(urls)} links")
+
+
+def feed_xml():
+    """the same news the homepage feed shows, as RSS for readers and search engines"""
+    try:
+        items = read(DATA / "feed.json")["items"]
+    except (FileNotFoundError, ValueError, KeyError):
+        items = []
+    when = lambda iso: format_datetime(datetime.fromisoformat(iso.replace("Z", "+00:00")))
+    body = "".join(
+        "  <item>\n"
+        f"    <title>{escape(x['title'])}</title>\n"
+        f"    <link>{SITE}{escape(x.get('link') or '/')}</link>\n"
+        f"    <guid isPermaLink=\"false\">{escape(x['id'])}</guid>\n"
+        f"    <pubDate>{when(x['time'])}</pubDate>\n"
+        + (f"    <description>{escape(x['text'])}</description>\n" if x.get("text") else "")
+        + "  </item>\n"
+        for x in items if x.get("title") and x.get("time"))
+    latest = f"  <lastBuildDate>{when(items[0]['time'])}</lastBuildDate>\n" if items else ""
+    (ROOT / "feed.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n'
+        "  <title>Parc Fermé</title>\n"
+        f"  <link>{SITE}/</link>\n"
+        f'  <atom:link href="{SITE}/feed.xml" rel="self" type="application/rss+xml"/>\n'
+        "  <description>F1 results, standings changes and race data as they come in.</description>\n"
+        "  <language>en</language>\n" + latest + body + "</channel>\n</rss>\n")
