@@ -6,6 +6,7 @@ provisional one, the entry lists what changed (a penalty, say).
 """
 from datetime import datetime, timezone
 
+import compare
 import store
 
 PATH = store.ROOT / "site" / "feed.json"
@@ -51,9 +52,10 @@ def _team(season, c):
 
 def _top(season, kind, rows):
     rows = sorted(rows, key=lambda r: r["pos"] or 99)[:3]
+    lead = rows[0].get("laps") if rows else None
     out = []
     for r in rows:
-        time = (r.get("q3") or r.get("q2") or r.get("q1")) if kind == "Q" else r.get("time") or r.get("status")
+        time = (r.get("q3") or r.get("q2") or r.get("q1")) if kind == "Q" else compare.finish_gap(r, lead)
         out.append({"pos": r["pos"], "id": r["d"], "code": _code(season, r["d"]), "name": _name(season, r["d"]),
                     "team": _team(season, r["c"]), "time": time})
     return out
