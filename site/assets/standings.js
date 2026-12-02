@@ -87,6 +87,24 @@
     $('w-cards').replaceChildren(...cards);
   }
 
+  // each team's two drivers over the season, the one ahead on points first
+  function battles() {
+    const list = data.battles || [];
+    $('battles').hidden = !list.length;
+    const hasQ = list.some(b => b.quali[0] + b.quali[1] > 0);
+    document.querySelectorAll('.bt-table th')[3].hidden = !hasQ;
+    const score = p => el('span', { class: 'mono' }, el('b', null, p[0]), '–', p[1]);
+    $('bt-body').replaceChildren(...list.map(b => el('tr', null,
+      el('td', null, el('a', { href: '/teams/' + b.teamId }, b.team)),
+      el('td', null, PF.driverLink(b.a.id, b.a.name), el('span', { class: 'dim only-small' }, ' vs ' + b.b.name.split(' ').slice(-1))),
+      el('td', { class: 'opt' }, PF.driverLink(b.b.id, b.b.name)),
+      hasQ ? el('td', null, score(b.quali)) : null,
+      el('td', null, score(b.race)),
+      el('td', { class: 'num mono opt' }, b.points[0] + '–' + b.points[1]),
+      el('td', { class: 'num mono opt' }, b.gap == null ? '–' : (b.gap <= 0 ? '' : '+') + b.gap.toFixed(3) + '%')
+    )));
+  }
+
   async function load(y) {
     if (!y) return;
     year = y;
@@ -103,6 +121,7 @@
     if (y !== year) return;
     data = d;
     wrapped(y);
+    battles();
     const n = data.rounds.length;
     const at = wantRound ? data.rounds.findIndex(r => r.round === wantRound) + 1 : 0;
     wantRound = null;

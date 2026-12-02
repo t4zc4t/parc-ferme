@@ -14,7 +14,7 @@ import og
 import ratings
 import standings
 import trivia
-from compare import is_pole
+from compare import is_pole, lap_secs, quali_gap
 import store
 import title
 
@@ -248,26 +248,6 @@ def drivers(seasons, current, names, today):
                       "team": team, "pos": st["text"] or st["pos"], "points": st["pts"], "nationality": info.get("nat"),
                       "wins": wins, "titles": titles, "races": len(rows)})
     return index, files
-
-
-def lap_secs(t):
-    """'1:19.507' -> 79.507"""
-    if not t:
-        return None
-    try:
-        m, sec = t.split(":") if ":" in t else ("0", t)
-        return int(m) * 60 + float(sec)
-    except (AttributeError, ValueError):
-        return None
-
-
-def quali_gap(qa, qb):
-    """a's gap to b in percent, from the last session both set a time in"""
-    for key in ("q3", "q2", "q1"):
-        ta, tb = lap_secs(qa.get(key)), lap_secs(qb.get(key))
-        if ta and tb:
-            return (ta - tb) / tb * 100
-    return None
 
 
 def this_season(season):

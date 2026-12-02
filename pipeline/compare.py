@@ -64,3 +64,23 @@ def build(seasons, names, current):
     people.sort(key=lambda p: (-p[5], p[1]))
     teams = {c: names.team(c) for c in {c for f in files.values() for y in f["seasons"] for c in y["teams"]}}
     return {"season": current["year"], "teams": teams, "drivers": people}, files
+
+
+def lap_secs(t):
+    """'1:19.507' -> 79.507"""
+    if not t:
+        return None
+    try:
+        m, sec = t.split(":") if ":" in t else ("0", t)
+        return int(m) * 60 + float(sec)
+    except (AttributeError, ValueError):
+        return None
+
+
+def quali_gap(qa, qb):
+    """a's gap to b in percent, from the last session both set a time in"""
+    for key in ("q3", "q2", "q1"):
+        ta, tb = lap_secs(qa.get(key)), lap_secs(qb.get(key))
+        if ta and tb:
+            return (ta - tb) / tb * 100
+    return None
