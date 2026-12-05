@@ -312,9 +312,13 @@
     const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
     $('cod-home-note').replaceChildren('Fastest car of ' + page.year + ': ', el('a', { href: '/teams/' + car.id }, car.team),
       '. Quickest against their car:');
-    $('cod-home-list').replaceChildren(...page.drivers.slice(0, 3).map(d => el('li', null,
-      el('a', { href: PF.driverHref(d.id) }, d.name),
-      el('span', { class: 'dim' }, ' grade ' + d.grade + ', ' + nth(d.carRank) + ' fastest car'))));
+    // same rows as the last race card: place, driver over team and car, grade on the right
+    $('cod-home-list').replaceChildren(...page.drivers.slice(0, 3).map((d, i) => el('li', { class: 'rl-row rl-top' },
+      el('span', { class: 'rl-pos num-font' }, i + 1),
+      el('span', { class: 'rl-who' }, el('a', { href: PF.driverHref(d.id) }, d.name),
+        el('span', { class: 'rl-team' }, d.team + ', ' + nth(d.carRank) + ' fastest car')),
+      el('span', { class: 'rl-gap mono' }, 'grade ' + d.grade),
+      el('span'))));
     $('cod-home').hidden = false;
   }
 })();
