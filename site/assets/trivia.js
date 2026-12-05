@@ -10,8 +10,6 @@
     return;
   }
   PF.stamp();
-  $('n-facts').textContent = facts.count;
-  $('n-quiz').textContent = quiz.count;
 
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const TOPICS = { 'head to head': 'Head to head', records: 'Records', seasons: 'Seasons', teams: 'Teams', circuits: 'Circuits', drivers: 'Drivers', races: 'Races', 'this season': 'This season' };

@@ -259,13 +259,6 @@
       ? (top3 ? 'Can\'t reach the top 3: ' : 'Mathematically out: ') +
         out.map(r => which === 'teams' ? r.name : r.code).join(', ') + '.'
       : '';
-    $('title-fine').textContent = t.sims
-      ? 'Chances come from replaying the rest of the season ' + t.sims.toLocaleString() +
-        ' times, using each ' + (which === 'teams' ? 'team\'s drivers\'' : 'driver\'s') +
-        ' results this season, with recent races counting a bit more. ' +
-        (top3 ? '"Guaranteed" numbers are exact maths, the rivals sharing the points they could score. ' : '') +
-        'It\'s a guide to the maths, not a prediction.'
-      : '';
   }
 
   function showStandings(which) {

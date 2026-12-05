@@ -135,8 +135,7 @@
         el('p', { class: 'tp-note' }, t.top3Note + '.'),
         over ? null : el('p', { class: 'fine' }, state === 'out'
           ? 'Even winning every remaining race wouldn\'t win the title, the maximum is ' + t.maxPoints + ' points.'
-          : 'The most they can finish on is ' + t.maxPoints + ' points. Chances come from replaying the rest of the season ' +
-            (t.sims || 0).toLocaleString() + ' times using this season\'s results, a guide rather than a prediction.')
+          : 'The most they can finish on is ' + t.maxPoints + ' points.')
       );
     }
 

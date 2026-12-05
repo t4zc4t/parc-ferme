@@ -71,7 +71,8 @@ pipeline/
   update.py     the schedule-aware updater
   backfill.py   one-time fill of the archive
   build.py      what Cloudflare runs
-  pages.py      race and driver pages and the sitemap, written during the build
+  pages.py      race and driver pages, the sitemap and the RSS feed, written during the build
+  livecheck.py  looks at the live site and fails if a page or a deploy is broken
 site/           the pages Cloudflare Pages serves
 site/assets/    styles, scripts and icon
 .github/workflows/
@@ -80,14 +81,61 @@ site/assets/    styles, scripts and icon
   backup.yml    monthly copy of the full database dump
   racedata.yml  after each backup, rebuilds the lap charts and fills in OpenF1 data
   radio.yml     once a day, reads the team radio of new races through the Worker
+  live-check.yml  every few hours, runs livecheck.py against the live site
 worker/
   timer.js      Cloudflare Worker cron that starts update.yml, and fetches team radio for radio.yml
+```
+
+## Car or driver
+
+This is the page that tries to answer who got the most out of their car. It covers every season from 2023, because that's when the telemetry, tyre and gap data starts. Before that there isn't enough to do it properly, so those seasons aren't rated.
+
+**The model.** Every clean racing lap since 2023 is read as the car that weekend, plus the driver that season, plus fuel burning off, plus the tyre's compound and age, plus traffic (within one or two seconds of the car ahead), plus anything that went on that weekend, plus lap to lap scatter. Qualifying is read the same way, one lap per driver per weekend from the last session they set a time in. Everything is fitted at once, so no part can take credit for another. The code is `pipeline/laptime.py` and `pipeline/ratings.py`.
+
+**Cars.** A car's number is its pace that weekend with the drivers taken out, as a gap to the quickest car, and the page ranks cars on the average of the qualifying and race gaps. Top speed and tyre wear are shown next to it but don't decide the order, a car can be quick on the straights and still slower over a lap. The profile comes from telemetry of every driver's fastest qualifying lap (`pipeline/carprofile.py`): top speed, how fast it gains speed flat out from 200 to 290 km/h, traction out of slow corners, and the lowest speed through slow, medium and fast corners against the quickest car at the same corner. Tyre wear is seconds lost per 10 laps of tyre age against the average car, pit stops come from the stop times, failures from retirements with no incident reported.
+
+**Drivers.** Teammates share a car and drivers change teams, so every driver ends up measured against everyone they've been teammates with. A weekend far off a driver's usual level is read as something outside their control (damage, a failure, team orders) and counts for less, by exactly as much as the numbers say it's unlikely, using a heavy-tailed Student t spread. Where there's evidence it isn't left to the numbers: a lap after a black and orange flag isn't used, a race where the team radio reports damage or a failure is left out for that driver, and so are the laps after a team order. The radio is turned into text by a small speech model and only what it finds is kept, never the words. How much a driver can change from one season to the next is measured from the whole field, not set by me. The grade is the share of drivers they'd out-pace in the same car, and the range is how sure that is, so a driver with a thin record, or two teammates with few links to anyone else, get a wide one.
+
+**Wet weather.** Wet laps are held against the driver's best wet lap, not their best dry one, otherwise a wet spell gets thrown away. On a wet track every lap gets its own step (the track changes a lot as it dries) and every car its own wet step, so a driver's wet number only comes from beating whoever drove the same car on the same laps. It's one number across all their seasons and only shows with two wet races behind it.
+
+**Racecraft.** Shown next to pace, not mixed into the grade. Starts are places gained on the opening lap. Places gained compares the finish with where their own pace that weekend put them, against other teams only, with grid penalty and pit lane starts left out. Penalties are counted from race control.
+
+**How it's tested** (`pipeline/rating_study.py`, run by hand). First on made-up seasons: the real weekends since 2023 are kept as they were, same cars, drivers, laps, tyres and traffic, but every lap time is redrawn from car and driver values I pick, with damage, failures and team orders dropped on about one weekend in twelve. The model has to find the values I picked. Across three such seasons it lands 0.11% a lap from the truth on average with a 0.79 rank correlation, against 0.14% and 0.73 for the method it replaced, and half the teammate pairs come out within 0.05% a lap. Then on weekends it never saw: the real data is split five ways, fitted on four and asked for the gap between teammates on the fifth. It comes out 0.352% a lap off on average against 0.360% before. One weekend's gap is noisy so that difference is small, the made-up seasons show it better. This test also picked how heavy the tails are, the only numbers in the model that aren't worked out from the data each run. The wet number was checked the same way, a driver's wet results against their teammate repeat from one half of the wet races to the other (0.65 correlation), so it isn't just noise.
+
+**What it can't do.** Car and driver can only be told apart through teammates. Two teammates who are both quick or both slow are only pinned down through who else they've driven with, so their ranges are wider. Damage, failures and team orders that neither race control nor the published radio mention are only caught by how far off they look, and the radio is only what F1 chooses to publish.
+
+## Feeds for bots
+
+Everything on the trivia page is plain JSON anyone can fetch, from a Discord bot or anything else. No key needed, it refreshes after each race, just cache it instead of fetching on every message.
+
+```
+/data/trivia/facts.json       facts, each with an id, category, text and a link back to the data
+/data/trivia/quiz.json        questions with q, two or four options, the answer index, an explain line,
+                              a table of the numbers behind it, a link, category and difficulty, plus a
+                              track svg path and an image link for "which circuit is this" questions
+/data/trivia/onthisday.json   races by date, keyed "MM-DD", newest first
+/data/trivia/daily.json       a question of the day, keyed "YYYY-MM-DD", set two weeks ahead
+/data/og/races/2026/<round>.png   a 1200 by 630 result card for each race this season
+/data/og/drivers/<id>.png         the same for each driver
+/data/feed.json               new qualifying, sprint and race results, provisional or official, and what
+                              changed when the official result lands (also as RSS at /feed.xml)
+```
+
+```js
+const base = 'https://parc-ferme.pages.dev';
+const { questions } = await (await fetch(base + '/data/trivia/quiz.json')).json();
+const q = questions[Math.floor(Math.random() * questions.length)];
+// q.q, q.options, q.options[q.answer], q.explain, base + q.link
 ```
 
 ## How some numbers are counted
 
 The title fight works in two layers. The maths is exact: it adds up the points still on offer in the races and sprints left, using the season's own scoring read from the results, and anyone who can't reach the leader's current total is out. The chances come from replaying the rest of the season 10,000 times, where each driver's finishing spot in every race is drawn from their own results this season, recent ones weighted a little more, with a retirement chance based on their record. The seed comes from the data, so the same results always give the same numbers. It's a guide to the maths, not a prediction, so nobody shows 0% while they can still mathematically win and nobody shows 100% until it's settled. The same runs give everyone's chance of a top 3 finish. Who's locked into the top 3 or can't reach it is exact maths, and the "guaranteed with N more points" line counts the fact that rivals share the points on offer, so three of them can't all win the same race.
 
-Titles only count finished seasons, so a driver leading the current season isn't a champion yet. Poles are counted as being fastest in qualifying, so they can differ by a few from the official record, which takes away poles after exclusions and gave them to the sprint winner on the 2021 sprint weekends. Hamilton, for example, shows 107 here against an official 104. The teammate battle only counts rounds where both cars were in the race, and the team's finishing order decides it, so a retirement counts as a loss.
+Titles only count finished seasons, so a driver leading the current season isn't a champion yet. Poles are counted as being fastest in qualifying, so they can differ by a few from the official record, which takes away poles after exclusions and gave them to the sprint winner on the 2021 sprint weekends. Hamilton, for example, shows 107 here against an official 104. The teammate battle only counts rounds where both cars were in the race, and the team's finishing order decides it, so a retirement counts as a loss. The teammate battles table under the standings takes each team's pairing that raced together most, stand-ins show on the driver pages instead, and its points include sprints.
+
+On the compare page "as scored" points are each season's championship points, or the race points when only some races counted (no sprints, no dropped scores). "Today's system" re-scores every Grand Prix finish as 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 so eras compare fairly. Until 1990 only a driver's best results counted and before 1979 only a team's best car scored, so the standings totals there are every point scored and the final table uses the official count.
+
+On a race page the grid before the official one is just qualifying order, penalties only show once the official grid is out. A lapped car shows laps down, the API gives it a time but that's when it crossed the line, not a gap. The overtakes card counts places won at the line each lap where neither car had just pitted. The lap chart's shaded laps are a safety car or red flag and the rings are pit stops. Circuit outlines show today's layout, older races there may have used a different one.
 
 This is an independent, non-commercial fan project. It isn't associated with Formula 1 companies or any team.
