@@ -58,11 +58,11 @@
     // a sprint or qualifying weekend in progress, the race itself still to come
     $('no-laps').hidden = false;
     $('no-laps').querySelector('.panel-title').textContent = 'The race';
-    $('no-laps-note').textContent = 'The Grand Prix hasn\'t run yet. Its result, lap chart and replay show up here a few hours after the flag.';
+    $('no-laps-note').textContent = 'Not run yet. Results show up after the flag.';
   } else if (!laps) {
     $('no-laps').hidden = false;
     // from 1996 on a missing chart just means the laps haven't come in yet
-    if (year >= 1996) $('no-laps-note').textContent = 'The lap-by-lap data for this race hasn\'t come in yet. It usually lands within a few hours of the chequered flag, so check back soon.';
+    if (year >= 1996) $('no-laps-note').textContent = 'Lap data isn\'t in yet, usually a few hours after the flag.';
   }
   // the replay shows tyres live in its timing tower
   if (race.stints && Object.keys(race.stints).length && !race.replay) tyres();
@@ -137,7 +137,7 @@
       const [, label, rows, prov] = kinds.find(k => k[0] === key);
       seg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.kind === key); b.setAttribute('aria-pressed', b.dataset.kind === key); });
       $('result-note').hidden = !prov;
-      $('result-note').textContent = key === 'grid' ? 'Lined up in qualifying order. Grid penalties and pit lane starts are only applied in the official grid, so places can still change.'
+      $('result-note').textContent = key === 'grid' ? 'Qualifying order, before any grid penalties.'
         : prov ? label + ' result from live timing, the official one follows.' : '';
       $('grid-view').hidden = key !== 'grid';
       $('results-body').closest('.table-box').hidden = key === 'grid';
@@ -304,7 +304,7 @@
     };
 
     const NOTES = {
-      pos: 'Pick up to three drivers to follow. Rings are pit stops, shaded laps were under a safety car or red flag.',
+      pos: 'Pick up to three drivers. Rings are pit stops, shading is a safety car or red flag.',
       gap: 'Seconds behind the leader at the end of each lap. The dips are pit stops.',
       time: 'Every lap\'s time, faster is higher. Pit and safety car laps run off the bottom.',
     };

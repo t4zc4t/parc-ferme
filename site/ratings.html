@@ -109,18 +109,7 @@
   </section>
 
   <section class="wrap block">
-    <details class="panel rt-how">
-      <summary>How it's worked out</summary>
-      <p><b>One model for every lap.</b> Every clean racing lap since 2023 is read as the car that weekend, plus the driver that season, plus fuel burning off, plus the tyre's compound and age, plus traffic (being within one or two seconds of the car ahead), plus anything that went on that weekend, plus lap to lap scatter. Qualifying is read the same way, one lap per driver per weekend in the last session they set a time in. All of it is fitted at once, so no part can take credit for another.</p>
-      <p><b>Cars.</b> The car's number is its pace that weekend with the drivers' own pace taken out, as a gap to the quickest car. The profile comes from telemetry of every driver's fastest qualifying lap: top speed, how fast it gains speed flat out from 200 to 290 km/h (power against drag, where the driver is only holding the throttle down), traction out of slow corners, and the lowest speed through slow, medium and fast corners against the quickest car at the same corner. Tyre wear comes from the model, pit stops from the stop times, failures from retirements with no incident reported.</p>
-      <p><b>Drivers.</b> Teammates share a car, and drivers change teams, so every driver is measured against everyone they've been teammates with. A weekend far off a driver's usual level is read as something outside their control, damage, a failure, team orders, and counts for less, by exactly as much as the numbers say it's unlikely. That uses a heavy-tailed (Student t) spread. Where there's evidence it isn't left to the numbers: a lap after a black and orange flag isn't used, a race where the team radio reports damage or a failure is left out for that driver, and so are the laps after a team order. The radio is turned into text by a speech model and only what it finds is kept. How much a driver can change from one season to the next is measured from the whole field, not set. The grade is the share of drivers they'd out-pace in the same car. The range is how sure that is, straight from the model, so a driver with a thin record, or two teammates with few links to anyone else, show a wide one.</p>
-      <p><b>Racecraft.</b> Shown next to pace, not mixed into the grade. Starts are places gained on the opening lap. Places gained compares the finish with where their own pace that weekend put them, against other teams only, with grid penalty and pit lane starts left out. Penalties are counted from race control.</p>
-      <p><b>Before 2023.</b> No telemetry, tyre or gap data, so no ratings.</p>
-    </details>
-    <details class="panel rt-how" id="tested">
-      <summary>How it's tested</summary>
-      <div id="tested-body"></div>
-    </details>
+    <p class="fine"><a class="text-link" href="https://github.com/t4zc4t/parc-ferme#car-or-driver" rel="noopener">How it's worked out</a></p>
   </section>
 </main>
 <footer>

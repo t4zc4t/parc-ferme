@@ -67,7 +67,7 @@ def cards(page, names):
     if passes:
         d, n = passes.most_common(1)[0]
         out.append({"k": "ON TRACK", "v": f"{short(d)} passed {n} cars",
-                    "text": "Places won at the line each lap where neither car had just pitted, so mostly real overtakes."})
+                    "text": "On track, pit stops left out."})
 
     # strategy that won it
     stints = (page.get("stints") or {}).get(win["id"])

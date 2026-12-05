@@ -154,8 +154,8 @@
     teamSel.hidden = which === 'teams';
     const notes = [];
     if (!data.complete) notes.push(n + ' of ' + data.total + ' rounds run.');
-    if (data.dropped) notes.push('Until 1990 only a driver\'s best results counted, so totals here are every point scored and the final table uses the official count.');
-    if (which === 'teams' && year < 1979) notes.push('Before 1979 only a team\'s best car scored, so team totals are every point scored.');
+    if (data.dropped) notes.push('Until 1990 only best results counted, totals here are every point scored.');
+    if (which === 'teams' && year < 1979) notes.push('Before 1979 only a team\'s best car scored, totals are every point.');
     $('st-note').textContent = notes.join(' ');
 
     const now = table(round), before = round > 1 ? table(round - 1) : null;

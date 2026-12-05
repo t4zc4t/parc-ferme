@@ -65,7 +65,6 @@
     profile(page);
     drivers(page);
     flags(page);
-    tested(page);
   }
 
   function cars(page) {
@@ -104,8 +103,8 @@
   function drivers(page) {
     head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num', 'share of drivers they would out-pace in the same car'],
       ['Per lap', 'num', 'seconds a lap quicker than an average driver in the same car'], ['One lap', 'num opt'], ['Race', 'num opt'],
-      ['Starts', 'num opt', 'places gained on the opening lap'], ['Places gained', 'num opt', 'finish against where their own pace put them'],
-      ['Wet', 'num opt', 'seconds a lap quicker on a wet track than their dry pace says, against teammates on the same laps, every wet race since 2023'], ['Penalties', 'num opt']]);
+      ['Starts', 'num opt', 'places gained on the opening lap'], ['Places gained', 'num opt', 'finish against their own pace'],
+      ['Wet', 'num opt', 'seconds a lap quicker in the wet than their dry pace'], ['Penalties', 'num opt']]);
     $('drivers').replaceChildren(...page.drivers.map(d => el('tr', d.beat >= 3 && d.grade >= 55 ? { class: 'rt-beat' } : null,
       td(d.rank, 'num mono'),
       td([who(d), el('span', { class: 'rt-sub' }, d.team)]),
@@ -133,17 +132,5 @@
     $('flags').replaceChildren(...rows.map(([d, f]) => el('tr', null,
       td(who(d)), td(el('a', { href: '/races/' + page.year + '/' + f.round }, f.race.replace(' Grand Prix', ''))),
       td(f.why, 'dim'), td(f.off == null ? 'set aside' : Math.abs(f.off).toFixed(2) + 's ' + (f.off > 0 ? 'slower' : 'quicker'), 'num mono'))));
-  }
-
-  function tested(page) {
-    const m = page.model;
-    const body = [
-      el('p', null, el('b', null, 'Made-up seasons. '), 'The real weekends since 2023 are kept as they were, the same cars, drivers, laps, tyres and traffic, but every lap time is redrawn from car and driver values we pick, with damage, failures and team orders dropped on about one weekend in twelve. The model has to find the values we picked. Across three such seasons it lands 0.11% a lap from the truth on average and gets the order right with a 0.79 rank correlation, against 0.14% and 0.73 for the method it replaced. Between teammates it\'s closer still: half the pairs within 0.05% a lap.'),
-      el('p', null, el('b', null, 'Weekends it never saw. '), 'The real data is split five ways, the model fitted on four and asked for the gap between teammates on the fifth. It comes out 0.352% a lap off on average, against 0.360% for the method it replaced. One weekend\'s gap is noisy, so the difference here is small; the made-up seasons, where the right answer is known, show it better. This test also picked how heavy the tails are, the only numbers in the model that aren\'t worked out from the data each time.'),
-      el('p', null, el('b', null, 'What the data says, ' + page.year + '. '),
-        'Lap to lap scatter ' + m.lapScatter + 's, a weekend off a driver\'s usual ' + m.weekendSwing + 's, drivers sit ' + m.driverSpread + 's a lap apart, and move ' + m.yearToYear + 's from one season to the next. Running within a second of the car ahead costs ' + m.traffic[0] + 's a lap, one to two seconds ' + m.traffic[1] + 's.' +
-        (m.wetRaces ? ' In the wet, ' + m.wetRaces + ' races since 2023, drivers sit ' + m.wetSpread + 's a lap apart beyond their dry pace, read only against a teammate on the same laps.' : '')),
-      el('p', null, el('b', null, 'What it can\'t do. '), 'Car and driver can only be told apart through teammates. Two teammates who are both quick or both slow are only pinned down through who else they\'ve driven with, so their ranges are wider. Damage, failures and team orders that neither race control nor the published team radio mention are caught only by how far off they look, and the radio is only what F1 chooses to publish.')];
-    $('tested-body').replaceChildren(...body);
   }
 })();

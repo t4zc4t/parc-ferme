@@ -522,7 +522,7 @@
     };
 
     if (shared.length && mates.length === shared.length) {
-      $('h2h-note').textContent = 'Every race they started together here was as teammates, so it\'s all in the teammate panel.';
+      $('h2h-note').textContent = 'All their races together were as teammates, see the teammate panel.';
       $('h2h').replaceChildren();
     } else {
       fill('h2h', 'h2h-note', shared, 'They never started the same Grand Prix in this selection.',

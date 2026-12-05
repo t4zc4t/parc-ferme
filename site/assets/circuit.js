@@ -18,7 +18,7 @@
   if (c.track) {
     $('c-shape-panel').hidden = false;
     $('c-shape').append(PF.trackSvg(c.track, 'ct-big'));
-    $('c-shape-note').textContent = c.trackFrom === 'map' ? 'Today\'s layout, from open circuit map data. Older races here may have used a different one.'
+    $('c-shape-note').textContent = c.trackFrom === 'map' ? 'Today\'s layout, older races may differ.'
       : 'Traced from the cars\' positions in the most recent race with a replay.';
   }
   const last = c.races[0];
