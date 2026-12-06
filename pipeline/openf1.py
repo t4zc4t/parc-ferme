@@ -180,10 +180,17 @@ def pits(rows, numbers):
     return sorted(out, key=lambda x: (x[1], x[0]))
 
 
-def fill_pits(year, season):
-    """races saved before pit stops were kept get them added, once"""
+def stops_missing(year, rnd):
+    """a race saved before OpenF1 had published how long each car stood still"""
+    page = store.read_json(path(year, rnd)) if have(year, rnd) else {}
+    return bool(page.get("pits")) and not any(p[3] for p in page["pits"])
+
+
+def fill_pits(year, season, again=()):
+    """races saved before pit stops were kept get them added, once, and rounds in `again`
+    are read again (the stationary times often come out a while after the race)"""
     todo = [r for r in season["rounds"] if have(year, r["round"])
-            and "pits" not in store.read_json(path(year, r["round"]))]
+            and ("pits" not in store.read_json(path(year, r["round"])) or r["round"] in again)]
     if year < FIRST or not todo:
         return 0
     by_day = sessions(year)
