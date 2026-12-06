@@ -6,10 +6,11 @@ Per weekend, kept as trackside/<year>/<round>.json and never fetched again:
             flag a damaged car gets
   traces    every driver's fastest qualifying lap, sample by sample (time, speed,
             throttle, brake, gear), about 300 points a lap, which is what the car
-            profiles are read from
+            profiles are read from, plus where the car was on track ("p": time, x, y)
+            for the section times
 
-About 24 requests a weekend (two sessions, two control feeds, the qualifying laps and one
-trace per driver) at openf1's free pace of one every 2.1 seconds.
+About 45 requests a weekend (two sessions, two control feeds, the qualifying laps and a
+trace and positions per driver) at openf1's free pace of one every 2.1 seconds.
 """
 from datetime import datetime, timedelta
 
@@ -66,6 +67,18 @@ def stamp(t):
     return t.strftime("%Y-%m-%dT%H:%M:%S.%f")[:23]
 
 
+def positions(key, no, lap):
+    """where the car was through the lap, a second either side so the line is covered"""
+    start = when(lap["date_start"])
+    end = start + timedelta(seconds=lap["lap_duration"])
+    rows = openf1.get(f"location?session_key={key}&driver_number={no}"
+                      f"&date>={stamp(start - timedelta(seconds=1))}&date<={stamp(end + timedelta(seconds=1))}") or []
+    rows = [r for r in rows if r.get("x") is not None]
+    if len(rows) < 100:
+        return None
+    return [[round((when(r["date"]) - start).total_seconds() * 1000), r["x"], r["y"]] for r in rows]
+
+
 def trace(key, no, lap):
     """one lap's samples, time in ms from the start of the lap"""
     start = when(lap["date_start"])
@@ -103,6 +116,9 @@ def weekend(year, rnd):
         tr = trace(qk, no, lap)
         if tr:
             traces[numbers[no]] = {"lap": lap["lap_duration"], "st": lap.get("st_speed"), **tr}
+            p = positions(qk, no, lap)
+            if p:
+                traces[numbers[no]]["p"] = p
     out = {"control": {"quali": control(qk, numbers), "race": control(rk, numbers)}, "traces": traces}
     return store.write_json(path(year, rnd["round"]), out)
 
@@ -116,4 +132,38 @@ def fill(year, season, limit=None, only=None):
     saved = 0
     for rnd in todo[:limit]:
         saved += bool(weekend(year, rnd))
+    return saved
+
+
+def fill_positions(year, season, limit=None):
+    """weekends saved before positions were kept get them added, once; returns how many"""
+    if year < FIRST:
+        return 0
+    saved = 0
+    for rnd in season["rounds"]:
+        if limit is not None and saved >= limit:
+            break
+        side = load(year, rnd["round"])
+        if not side or not side["traces"] or any("p" in tr for tr in side["traces"].values()):
+            continue
+        qk = session(year, rnd, "Qualifying")
+        if qk is None:
+            continue
+        numbers = {int(x["no"]): x["d"] for x in rnd["results"] if str(x.get("no") or "").isdigit()}
+        laps = openf1.get(f"laps?session_key={qk}") or []
+        got = 0
+        for lap in laps:
+            d = numbers.get(lap.get("driver_number"))
+            tr = side["traces"].get(d)
+            # the same lap the trace came from, matched on its time
+            if tr and "p" not in tr and lap.get("lap_duration") and lap.get("date_start") \
+                    and abs(lap["lap_duration"] - tr["lap"]) < 0.0005:
+                p = positions(qk, lap["driver_number"], lap)
+                if p:
+                    tr["p"] = p
+                    got += 1
+        if got:
+            store.write_json(path(year, rnd["round"]), side)
+            saved += 1
+        print(f"{year} round {rnd['round']}: positions for {got} drivers")
     return saved

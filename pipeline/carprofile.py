@@ -20,6 +20,8 @@ model, pit stops from the stop times, failures from retirements with no incident
 import statistics
 from collections import defaultdict
 
+import sections
+
 BANDS = (("slow", 0, 120), ("medium", 120, 200), ("fast", 200, 999))
 
 
@@ -102,10 +104,16 @@ def weekend(traces, team):
         for c, g in gaps.items():
             if c in out and g:
                 out[c][name] = statistics.mean(g)
+    # time through straights and low, medium and high speed corners (sections.py)
+    for c, parts in sections.weekend(traces, team).items():
+        if c in out:
+            for k, v in parts.items():
+                out[c]["s_" + k] = v
     return out
 
 
-KEYS = ("top", "power", "traction", "slow", "medium", "fast")
+SECTIONS = tuple("s_" + k for k in sections.KINDS)
+KEYS = ("top", "power", "traction", "slow", "medium", "fast") + SECTIONS
 
 
 def season(weekends):
@@ -118,6 +126,11 @@ def season(weekends):
             if len(have) < 6:
                 continue
             top = max(have.values())
+            best = min(have.values())
             for c, v in have.items():
-                gaps[c][key].append(v - top if key in ("top", "power", "traction") else v)
-    return {c: {k: round(statistics.median(v), 2) for k, v in figs.items() if len(v) >= 3} for c, figs in gaps.items()}
+                if key in SECTIONS:
+                    gaps[c][key].append(v - best)       # seconds behind the quickest car there
+                else:
+                    gaps[c][key].append(v - top if key in ("top", "power", "traction") else v)
+    return {c: {k: round(statistics.median(v), 3 if k in SECTIONS else 2) for k, v in figs.items() if len(v) >= 3}
+            for c, figs in gaps.items()}

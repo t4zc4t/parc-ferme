@@ -193,7 +193,7 @@ def season_page(year, weeks, race, quali, both, names, spread):
                "wear": round(sec(statistics.mean(wear)) * 10, 3) if wear else None,
                "failures": fails[c],
                "stop": round(statistics.median(stops[c]) - best_stop, 2) if best_stop and len(stops[c]) >= 5 else None,
-               "profile": {k: p.get(k) for k in ("top", "power", "traction", "slow", "medium", "fast")},
+               "profile": {k: p.get(k) for k in carprofile.KEYS},
                "weeks": [{k: v for k, v in r.items() if k != "wear"} for _, r in sorted(rows.items())]}
         row["pace"] = round((row["quali"] + row["race"]) / 2, 3) if row["race"] is not None else row["quali"]
         cars.append(row)
@@ -212,10 +212,12 @@ def season_page(year, weeks, race, quali, both, names, spread):
             for w in c["weeks"]:
                 w.pop("kmh", None)
     # profile ranks, 1 is best
-    for key in ("top", "power", "traction", "slow", "medium", "fast", "wear", "stop"):
+    for key in carprofile.KEYS + ("wear", "stop"):
         val = (lambda c: c["profile"].get(key)) if key in carprofile.KEYS else (lambda c: c.get(key))
         have = [c for c in cars if val(c) is not None]
-        have.sort(key=lambda c: -val(c) if key in carprofile.KEYS else val(c))
+        # speeds: higher is better; times and gaps: lower is better
+        higher = key in carprofile.KEYS and key not in carprofile.SECTIONS
+        have.sort(key=lambda c: -val(c) if higher else val(c))
         for i, c in enumerate(have):
             c.setdefault("ranks", {})[key] = i + 1
     rank = {c["id"]: c["rank"] for c in cars}
@@ -314,11 +316,12 @@ def fingerprint(weeks):
     h = hashlib.sha256()
     # a change to the model itself counts as new input too
     here = Path(__file__).resolve().parent
-    for name in ("laptime.py", "ratings.py", "carprofile.py"):
+    for name in ("laptime.py", "ratings.py", "carprofile.py", "sections.py"):
         h.update((here / name).read_bytes())
     for w in weeks:
         h.update(json.dumps([w["year"], w["rnd"]["round"], len(w["laps"]), sorted(w["quali"].items()),
                              [(x["d"], x.get("text")) for x in w["rnd"]["results"]], bool(w["side"]),
+                             sum("p" in tr for tr in (w["side"] or {}).get("traces", {}).values()),
                              (w["radio"] or {}).get("flags")]).encode())
     return h.hexdigest()
 
