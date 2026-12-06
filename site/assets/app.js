@@ -86,7 +86,8 @@
       ...(teams[0] ? [row('Constructors', el('a', { href: '/teams/' + teams[0].id }, teams[0].team), teams[0].points + ' pts')] : []),
       row('Every race', el('a', { href: '/races' }, 'Results and replays'), schedule.rounds.length + ' races'));
     $('clock').hidden = true;
-    $('clock-for').textContent = 'The ' + (year + 1) + ' calendar isn\'t out yet, the countdown starts here once it is.';
+    $('clock-for').replaceChildren('The ' + (year + 1) + ' calendar isn\'t out yet, the countdown starts here once it is. ',
+      el('a', { class: 'next-grid', href: '/grid' }, 'See the ' + (year + 1) + ' grid'));
     const foot = document.querySelector('.clock-foot .text-link');
     foot.textContent = 'The ' + year + ' calendar';
     foot.href = '/races?y=' + year;
