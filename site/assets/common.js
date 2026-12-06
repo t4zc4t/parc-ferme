@@ -1,6 +1,7 @@
 // shared helpers
 const PF = {
   $: id => document.getElementById(id),
+  nth: n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th'),
 
   // el('td', {class: 'num'}, 'text', childNode, ...)
   el(tag, attrs, ...kids) {

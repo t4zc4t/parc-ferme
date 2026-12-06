@@ -1374,6 +1374,15 @@ nav a { padding: 8px 10px; }
 .rt-profile td.num { font-weight: 600; }
 .rt-profile td.pf-good { color: var(--text); background: color-mix(in srgb, var(--blood) 22%, transparent); }
 .rt-profile td.pf-weak { color: var(--dim); }
+.rt-profile td.pf-sec b { display: block; font-weight: 600; }
+.rt-profile td.pf-sec span { display: block; font-size: 12px; color: var(--soft); }
+.cp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+.cp-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-left: 2px solid var(--line-2); }
+.cp-tile.cp-good { border-left-color: var(--blood); }
+.cp-name { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.cp-rank { font: 600 32px/1 var(--display); color: var(--text); }
+.cp-gap { font-size: 14px; color: var(--soft); }
+@media (max-width: 640px) { .cp-grid { grid-template-columns: repeat(2, 1fr); } }
 .rt-how + .rt-how { margin-top: var(--gap); }
 /* upcoming rounds open to show every session */
 .rc-sched > summary { list-style: none; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }

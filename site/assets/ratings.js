@@ -81,23 +81,31 @@
       td(wear(c.wear), 'num mono opt'), td(line(c.weeks), 'opt'))));
   }
 
+  // time through each kind of corner and the straights, the way the TV shows it
+  const SECTIONS = [['s_high', 'High speed'], ['s_medium', 'Medium speed'], ['s_low', 'Low speed'], ['s_straight', 'Straights']];
+  const sectionGap = v => v == null ? '' : v < 0.005 ? 'fastest' : '+' + v.toFixed(2) + 's';
+
   function profile(page) {
     const cols = [['top', 'Top speed', v => signed(v, 1) + ' km/h'], ['power', 'Power', v => signed(v, 2) + ' km/h/s'],
-      ['traction', 'Traction', v => signed(v, 2) + ' km/h/s'], ['slow', 'Slow corners', v => signed(v, 1) + ' km/h'],
-      ['medium', 'Medium corners', v => signed(v, 1) + ' km/h'], ['fast', 'Fast corners', v => signed(v, 1) + ' km/h'],
+      ['traction', 'Traction', v => signed(v, 2) + ' km/h/s'],
       ['wear', 'Tyre wear', v => signed(v, 2) + 's per 10 laps'], ['stop', 'Pit stops', v => signed(v, 2) + 's']];
     const n = page.cars.length;
-    head('profile-head', [['Car'], ...cols.map(([k, name]) => [name, 'num']), ['Failures', 'num']]);
+    head('profile-head', [['Car'], ...SECTIONS.map(([k, name]) => [name, 'num']), ...cols.map(([k, name]) => [name, 'num opt']), ['Failures', 'num opt']]);
     const value = (c, k) => ['wear', 'stop'].includes(k) ? c[k] : (c.profile || {})[k];
+    const tone = r => r <= 3 ? 'pf-good' : r > n - 3 ? 'pf-weak' : '';
     $('profile').replaceChildren(...page.cars.map(c => el('tr', null,
       td(team(c.id, c.team)),
+      ...SECTIONS.map(([k]) => {
+        const r = (c.ranks || {})[k];
+        if (!r) return td('–', 'num mono dim');
+        return el('td', { class: 'num pf-sec ' + tone(r) }, el('b', null, PF.nth(r)), el('span', { class: 'mono' }, sectionGap(value(c, k))));
+      }),
       ...cols.map(([k, name, fmt]) => {
         const r = (c.ranks || {})[k], v = value(c, k);
-        if (!r) return td('–', 'num mono dim');
-        const cls = r <= 3 ? 'pf-good' : r > n - 3 ? 'pf-weak' : '';
-        return el('td', { class: 'num mono ' + cls, title: name + ': ' + fmt(v) + (k === 'stop' || k === 'wear' ? '' : ' against the best car') }, String(r));
+        if (!r) return td('–', 'num mono opt dim');
+        return el('td', { class: 'num mono opt ' + tone(r), title: name + ': ' + fmt(v) }, String(r));
       }),
-      td(c.failures, 'num mono'))));
+      td(c.failures, 'num mono opt'))));
   }
 
   function drivers(page) {

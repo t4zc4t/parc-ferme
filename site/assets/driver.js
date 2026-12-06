@@ -215,6 +215,18 @@
         el('span', null, (flagged.length === 1 ? 'weekend' : 'weekends') + ' counted for less: ' +
           flagged.map(f => f.race.replace(' Grand Prix', '') + ' (' + f.why + ')').join(', '))) : null].filter(Boolean));
     $('cod-panel').hidden = false;
+    const car = season.cars.find(c => c.id === me.teamId);
+    const parts = [['s_high', 'High speed'], ['s_medium', 'Medium speed'], ['s_low', 'Low speed'], ['s_straight', 'Straights']]
+      .filter(([k]) => car && (car.ranks || {})[k]);
+    if (!parts.length) return;
+    $('cp-grid').replaceChildren(...parts.map(([k, name]) => {
+      const v = car.profile[k];
+      return el('div', { class: 'cp-tile' + (car.ranks[k] <= 3 ? ' cp-good' : '') },
+        el('span', { class: 'cp-name' }, name), el('b', { class: 'cp-rank' }, PF.nth(car.ranks[k])),
+        el('span', { class: 'cp-gap mono' }, v < 0.005 ? 'fastest' : '+' + v.toFixed(2) + 's'));
+    }));
+    $('cp-title').textContent = 'Car performance, ' + year;
+    $('cp-panel').hidden = false;
   }
 
   function duelBar(label, pair) {

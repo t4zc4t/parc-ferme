@@ -66,7 +66,8 @@
   async function car() {
     let index;
     try { index = await PF.json('/data/ratings/index.json'); } catch (e) { return; }
-    const names = { top: 'top speed', power: 'power', traction: 'traction', slow: 'slow corners', medium: 'medium corners', fast: 'fast corners', wear: 'tyre wear', stop: 'pit stops' };
+    const names = { top: 'top speed', power: 'power', traction: 'traction', s_high: 'high speed corners', s_medium: 'medium speed corners',
+      s_low: 'low speed corners', s_straight: 'straights', wear: 'tyre wear', stop: 'pit stops' };
     const gap = v => v == null ? '–' : v === 0 ? 'fastest' : '+' + v.toFixed(3) + 's';
     const nth = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
     const rows = [];
@@ -75,7 +76,7 @@
       try { page = await PF.json('/data/ratings/' + y + '.json'); } catch (e) { continue; }
       const c = page.cars.find(x => x.id === t.id);
       if (!c) continue;
-      const ranks = Object.entries(c.ranks || {}).sort((a, b) => a[1] - b[1]);
+      const ranks = Object.entries(c.ranks || {}).filter(([k]) => names[k]).sort((a, b) => a[1] - b[1]);
       const best = ranks.slice(0, 2).map(([k, r]) => names[k] + ' (' + nth(r) + ')').join(', ');
       const worst = ranks.slice(-2).reverse().map(([k, r]) => names[k] + ' (' + nth(r) + ')').join(', ');
       rows.push(el('tr', null,
