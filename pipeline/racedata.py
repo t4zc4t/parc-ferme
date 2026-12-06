@@ -17,6 +17,7 @@ import openf1  # noqa: E402
 import practice  # noqa: E402
 import replay  # noqa: E402
 import sitegen  # noqa: E402
+import pitstops  # noqa: E402
 import speed  # noqa: E402
 import trackside  # noqa: E402
 import store  # noqa: E402
@@ -56,6 +57,9 @@ def main():
             replays += done
             done = speed.fill(year, season)
             print(f"speed traps {year}: {done} weekends")
+            traps += done
+            done = pitstops.fill(year, season)
+            print(f"pit stops {year}: {done} races")
             traps += done
             done = trackside.fill(year, season)
             print(f"track data {year}: {done} weekends")

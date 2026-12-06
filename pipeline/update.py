@@ -20,6 +20,7 @@ import practice  # noqa: E402
 import replay  # noqa: E402
 import season  # noqa: E402
 import sitegen  # noqa: E402
+import pitstops  # noqa: E402
 import speed  # noqa: E402
 import trackside  # noqa: E402
 import store  # noqa: E402
@@ -172,6 +173,15 @@ def race_extras(now):
                 labels.append("speed traps")
         except RuntimeError as err:
             print(f"speed traps failed: {err}")
+    # pit stop times, one request a race
+    pits = {r["round"] for r, age in finished
+            if timedelta(hours=3) < age < timedelta(days=7) and not pitstops.have(year, r["round"])}
+    if pits and year >= pitstops.FIRST:
+        try:
+            if pitstops.fill(year, data, limit=1, only=pits):
+                labels.append("pit stops")
+        except RuntimeError as err:
+            print(f"pit stops failed: {err}")
     # race control and fastest-lap telemetry for the car and driver ratings, about 24 requests
     side = {r["round"] for r, age in finished
             if timedelta(hours=3) < age < timedelta(days=7) and not trackside.have(year, r["round"])}

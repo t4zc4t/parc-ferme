@@ -11,6 +11,7 @@ import studies
 import races
 import history
 import og
+import pitstops
 import ratings
 import standings
 import trivia
@@ -341,6 +342,7 @@ def build(now=None):
     grid = {d["d"] for d in raced["standings"]["drivers"]} | {x["d"] for r in raced["rounds"] for x in r["results"]}
     changed |= history.build(seasons, names, out, grid)
     changed |= ratings.build(seasons, names, out)
+    changed |= pitstops.build(seasons, names, out)
     try:
         changed |= og.build(out)
     except Exception as err:     # a picture never stops the data going out
