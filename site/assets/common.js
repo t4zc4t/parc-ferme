@@ -203,3 +203,49 @@ const PF = {
   window.addEventListener('resize', place);
   wide.addEventListener('change', place);
 })();
+
+// the menu on phones, a map of the site in the footer and a quick way back up
+(function () {
+  const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn();
+  ready(() => {
+    const { el } = PF;
+    const top = document.querySelector('.top-row'), nav = top && top.querySelector('nav');
+    if (nav && !top.querySelector('.menu-btn')) {
+      nav.id = nav.id || 'main-nav';
+      const btn = el('button', { type: 'button', class: 'menu-btn', 'aria-expanded': 'false', 'aria-controls': nav.id },
+        el('span', { class: 'menu-icon', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')), el('span', { class: 'menu-word' }, 'Menu'));
+      const shut = () => { top.classList.remove('menu-open'); btn.setAttribute('aria-expanded', 'false'); };
+      btn.addEventListener('click', () => btn.setAttribute('aria-expanded', String(top.classList.toggle('menu-open'))));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && top.classList.contains('menu-open')) { shut(); btn.focus(); } });
+      document.addEventListener('click', e => { if (top.classList.contains('menu-open') && !top.contains(e.target)) shut(); });
+      top.append(btn);
+    }
+
+    const foot = document.querySelector('footer');
+    if (foot && !foot.querySelector('.foot-map')) {
+      const here = location.pathname.replace(/\/$/, '') || '/';
+      const group = (name, links) => el('div', { class: 'foot-group' }, el('p', { class: 'foot-h' }, name),
+        el('ul', null, ...links.map(([text, href]) => el('li', null,
+          el('a', Object.assign({ href }, href === here ? { 'aria-current': 'page' } : {}), text)))));
+      foot.prepend(el('div', { class: 'wrap foot-map' },
+        el('div', { class: 'foot-brand' },
+          el('a', { class: 'brand-name', href: '/' }, 'PARC FERMÉ'),
+          el('p', null, 'Standings, results, replays and ratings, every season since 1950.')),
+        group('This season', [['Standings', '/standings'], ['Races and replays', '/races'], ['Car or driver', '/ratings'], ['Season wrapped', '/standings#wrapped']]),
+        group('Since 1950', [['Drivers', '/drivers'], ['Teams', '/teams'], ['Circuits', '/circuits'], ['Compare drivers', '/compare']]),
+        group('Read', [['Analysis', '/analysis'], ['Trivia', '/#trivia'], ['RSS feed', '/feed.xml']])));
+    }
+
+    if (!document.querySelector('.to-top')) {
+      const up = el('button', { type: 'button', class: 'to-top', 'aria-label': 'Back to the top', hidden: '' }, '↑');
+      up.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+      document.body.append(up);
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { up.hidden = window.scrollY < window.innerHeight * 1.5; ticking = false; });
+      }, { passive: true });
+    }
+  });
+})();
