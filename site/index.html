@@ -88,6 +88,20 @@
     </div>
   </section>
 
+  <section class="wrap story-wrap" id="story" hidden aria-labelledby="story-title">
+    <h2 class="sr-only" id="story-title">Season wrapped</h2>
+    <div class="story" id="story-box" tabindex="0" aria-roledescription="slideshow">
+      <div class="story-bars" id="story-bars"></div>
+      <div class="story-stage" id="story-stage" aria-live="polite"></div>
+      <button type="button" class="story-tap story-prev" id="story-prev" aria-label="Previous"></button>
+      <button type="button" class="story-tap story-next" id="story-next" aria-label="Next"></button>
+      <div class="story-foot">
+        <button type="button" class="story-btn" id="story-pause" aria-label="Pause">Pause</button>
+        <span id="story-share"></span>
+      </div>
+    </div>
+  </section>
+
   <div class="wrap home-grid">
     <div class="home-main">
     <section id="standings" class="block">
@@ -202,6 +216,7 @@
 <script src="/assets/common.js"></script>
 <script src="/assets/app.js"></script>
 <script src="/assets/trivia.js"></script>
+<script src="/assets/story.js"></script>
 <script src="/assets/search.js"></script>
 </body>
 </html>
