@@ -61,6 +61,10 @@ def build(seasons, names, out):
                 page.update(store.read_json(lap_file))
             if has_tyres:
                 extra = store.read_json(tyre_file)
+                # openf1's pit stops carry the stationary time; kept apart from the lap data's pit list
+                timed = [p for p in extra.pop("pits", None) or [] if p[3] and 1.0 < p[3] < 60]
+                if timed:
+                    page["stationary"] = sorted(timed, key=lambda p: p[3])[:6]
                 stops = {}
                 for d, lap, _, _ in page.get("pits", []):
                     stops.setdefault(d, set()).add(lap)
