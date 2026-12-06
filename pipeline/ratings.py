@@ -19,6 +19,7 @@ import statistics
 from collections import defaultdict
 
 import carprofile
+import carscore
 import openf1
 import laptime
 import radio
@@ -56,8 +57,25 @@ def collect(seasons):
             heard = radio.load(s["year"], r["round"])
             laps, typical = laptime.race_laps(s["year"], r, side, heard)
             weeks.append({"year": s["year"], "rnd": r, "laps": laps, "typical": typical, "side": side, "radio": heard,
+                          "stint": stint_length(s["year"], r),
                           "quali": laptime.quali_gaps(r) if r.get("quali") else {}})
     return weeks
+
+
+def stint_length(year, rnd):
+    """the race's typical dry stint, in laps"""
+    try:
+        laps = store.read_json(store.ROOT / "laps" / str(year) / f"{rnd['round']}.json")
+        tyres = store.read_json(openf1.path(year, rnd["round"]))
+    except (FileNotFoundError, ValueError):
+        return None
+    runs = []
+    for d, st in (tyres.get("stints") or {}).items():
+        stops = sorted(p[1] for p in laps.get("pits") or [] if p[0] == d)
+        for a, b, c, _ in openf1.reconcile(st, stops):
+            if c not in laptime.WET and c != "UNKNOWN" and b - a >= 4:
+                runs.append(b - a + 1)
+    return statistics.median(runs) if len(runs) >= 10 else None
 
 
 def quali_rows(weeks):
@@ -208,15 +226,31 @@ def season_page(year, weeks, race, quali, both, names, spread):
                "weeks": [{k: v for k, v in r.items() if k != "wear"} for _, r in sorted(rows.items())]}
         row["pace"] = round((row["quali"] + row["race"]) / 2, 3) if row["race"] is not None else row["quali"]
         cars.append(row)
-    # the car order is engineering only: time lost to the best car through straights and
-    # low, medium and high speed corners, from telemetry of the fastest qualifying laps.
-    # race and qualifying pace stay alongside, but tyres, run plans and experiments sway them
-    eng = {c["id"]: sum(c["profile"][k] for k in carprofile.SECTIONS)
-           for c in cars if all(c["profile"].get(k) is not None for k in carprofile.SECTIONS)}
-    if cars and len(eng) == len(cars):
-        best = min(eng.values())
+    # the car order: one lap with the session and the driver taken out, plus what its tyre
+    # wear costs over a stint (carscore.py). Race and qualifying pace stay alongside, but
+    # tyre choices, run plans and experiments sway them
+    drv = {d: v for (y, d), v in quali["drv"].items() if y == year}
+    reads, wear = {}, defaultdict(list)
+    for w in ws:
+        rd = w["rnd"]["round"]
+        team = {x["d"]: x["c"] for x in w["rnd"]["results"]}
+        got = carscore.readings((w["side"] or {}).get("traces"), w["rnd"].get("quali"), team, drv)
+        if got:
+            reads[rd] = (team, got)
+        if rd in cars_w and w["stint"]:
+            for c, v in cars_w[rd]["extra"].items():
+                wear[c].append(v * (w["stint"] - 1) / 2)
+    wear = {c: statistics.mean(sorted(v)[len(v) // 10:len(v) - len(v) // 10]) for c, v in wear.items() if v}
+    score = carscore.season(reads, wear, sec)
+    if cars and all(c["id"] in score for c in cars):
         for c in cars:
-            c["eng"] = round(eng[c["id"]] - best, 3)
+            sc = score[c["id"]]
+            c["eng"], c["lap"], c["tyres"] = round(sc["eng"], 3), round(sc["lap"], 3), round(sc["tyres"], 3)
+            if "low" in sc:
+                c["engLow"], c["engHigh"] = round(sc["low"], 3), round(sc["high"], 3)
+            for k in carprofile.SECTIONS:
+                if k in sc:
+                    c["profile"][k] = round(sc[k], 3)
         cars.sort(key=lambda c: (c["eng"], c["pace"]))
     else:
         # seasons without position data yet fall back to pace
@@ -339,7 +373,7 @@ def fingerprint(weeks):
     h = hashlib.sha256()
     # a change to the model itself counts as new input too
     here = Path(__file__).resolve().parent
-    for name in ("laptime.py", "ratings.py", "carprofile.py", "sections.py"):
+    for name in ("laptime.py", "ratings.py", "carprofile.py", "sections.py", "carscore.py"):
         h.update((here / name).read_bytes())
     for w in weeks:
         h.update(json.dumps([w["year"], w["rnd"]["round"], len(w["laps"]), sorted(w["quali"].items()),

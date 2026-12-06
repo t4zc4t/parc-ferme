@@ -171,8 +171,20 @@ def split(ref, pts, cum):
     return segs
 
 
-def weekend(traces, team):
-    """car -> {kind: seconds}, the better of its two drivers in each part, for one weekend"""
+_seen = {}
+
+
+def by_driver(traces, team):
+    """driver -> {kind: seconds} through each part of their fastest qualifying lap"""
+    hit = _seen.get(id(traces))
+    if hit and hit[0] is traces:
+        return hit[1]
+    out = _by_driver(traces, team)
+    _seen[id(traces)] = (traces, out)
+    return out
+
+
+def _by_driver(traces, team):
     have = {d: tr for d, tr in traces.items() if tr.get("p") and d in team}
     if len(have) < 10:
         return {}
@@ -183,7 +195,7 @@ def weekend(traces, team):
         return {}
     segs = split(ref, pts, cum)
     length = cum[-1]
-    out = defaultdict(dict)
+    out = {}
     for d, tr in have.items():
         dt = path(tr, pts, cum)
         tot = defaultdict(float)
@@ -193,7 +205,15 @@ def weekend(traces, team):
                 break
             tot[k] += (tb - ta) / 1000
         else:
-            c = team[d]
-            for k, v in tot.items():
-                out[c][k] = min(out[c].get(k, 1e9), v)
+            out[d] = dict(tot)
+    return out
+
+
+def weekend(traces, team):
+    """car -> {kind: seconds}, the better of its two drivers in each part, for one weekend"""
+    out = defaultdict(dict)
+    for d, tot in by_driver(traces, team).items():
+        c = team[d]
+        for k, v in tot.items():
+            out[c][k] = min(out[c].get(k, 1e9), v)
     return dict(out)
