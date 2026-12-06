@@ -47,11 +47,6 @@
   const bars = slides.map(() => el('span', { class: 'story-bar' }, el('i')));
   $('story-bars').replaceChildren(...bars);
 
-  function endImg() {
-    const b = el('button', { type: 'button', class: 'btn btn-quiet' }, 'Save the season as an image');
-    b.addEventListener('click', () => shareImage(b));
-    return b;
-  }
   function draw() {
     const s = slides[at];
     $('story-box').dataset.tone = s.tone;
@@ -61,9 +56,13 @@
       s.line ? el('p', { class: 'story-line' }, ...[].concat(s.line)) : null,
       s.end ? el('div', { class: 'story-end' },
         el('a', { class: 'btn btn-solid', href: '/standings?y=' + year + '#wrapped' }, 'The full ' + year + ' wrapped'),
-        endImg(),
         el('a', { class: 'btn btn-quiet', href: '/ratings?y=' + year }, 'Car or driver')) : null));
-    bars.forEach((b, i) => { b.className = 'story-bar' + (i < at ? ' done' : i === at ? ' now' : ''); });
+    // every bar shows where it stands, whichever way the story moved
+    bars.forEach((b, i) => {
+      b.className = 'story-bar' + (i < at ? ' done' : i === at ? ' now' : '');
+      b.firstChild.style.transition = 'none';
+      b.firstChild.style.width = i < at ? '100%' : '0%';
+    });
     $('story-box').setAttribute('aria-label', 'Slide ' + (at + 1) + ' of ' + slides.length);
     run(TIME);
   }
@@ -86,8 +85,6 @@
   function pause(p) {
     if (p === paused) return;
     paused = p;
-    $('story-pause').textContent = p ? 'Play' : 'Pause';
-    $('story-pause').setAttribute('aria-label', p ? 'Play' : 'Pause');
     if (p) {
       clearTimeout(timer);
       left = Math.max(0, left - (Date.now() - started));
@@ -173,44 +170,38 @@
     return new Promise(res => c.toBlob(res, 'image/png'));
   }
 
-  async function shareImage(btn) {
-    const was = btn.textContent;
-    btn.textContent = 'Making the image';
+  // the whole season as one picture, straight to the downloads
+  async function save(btn) {
+    btn.textContent = 'Saving';
     btn.disabled = true;
     try {
       const blob = await poster();
-      const file = new File([blob], 'parc-ferme-' + year + '-wrapped.png', { type: 'image/png' });
-      const text = 'The ' + year + ' F1 season in numbers, from ' + SITE;
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text, url: location.origin + '/?wrapped=' + year }); return; } catch (e) { if (e.name === 'AbortError') return; }
-      }
-      const a = el('a', { href: URL.createObjectURL(blob), download: file.name });
+      const a = el('a', { href: URL.createObjectURL(blob), download: 'parc-ferme-' + year + '-wrapped.png' });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } finally {
-      btn.textContent = was;
+      btn.textContent = 'Save image';
       btn.disabled = false;
     }
   }
-  const imgBtn = el('button', { type: 'button', class: 'story-btn' }, 'Save image');
-  imgBtn.addEventListener('click', () => shareImage(imgBtn));
-  const xLink = el('a', { class: 'story-btn', target: '_blank', rel: 'noopener',
-    href: 'https://x.com/intent/post?text=' + encodeURIComponent('The ' + year + ' F1 season in numbers') + '&url=' + encodeURIComponent(location.origin + '/?wrapped=' + year) }, 'Post on X');
-  $('story-pause').after(imgBtn, xLink);
+  $('story-save').addEventListener('click', e => { e.stopPropagation(); save(e.currentTarget); });
 
   $('story-next').addEventListener('click', () => go(1));
   $('story-prev').addEventListener('click', () => go(-1));
-  $('story-pause').addEventListener('click', () => pause(!paused));
   $('story-box').addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') { go(1); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { go(-1); e.preventDefault(); }
     else if (e.key === ' ') { pause(!paused); e.preventDefault(); }
   });
-  // stop when it's off screen or the tab is hidden, so nobody misses a slide
-  const seen = new IntersectionObserver(([en]) => pause(!en.isIntersecting || document.hidden), { threshold: 0.4 });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
-  $('story-share').replaceWith(PF.shareButton(() => ({ title: year + ' F1 season wrapped', text: 'The ' + year + ' F1 season in a few slides', url: '/?wrapped=' + year + '#story' })));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) paused = true;
+  // it waits while it's off screen, the tab is hidden or someone is reading with the pointer on it
+  let onScreen = false, over = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const settle = () => pause(still || !onScreen || over || document.hidden);
+  const seen = new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; settle(); }, { threshold: 0.4 });
+  document.addEventListener('visibilitychange', settle);
+  $('story-box').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { over = true; settle(); } });
+  $('story-box').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { over = false; settle(); } });
+  paused = true;
   $('story').hidden = false;
   draw();
   seen.observe($('story-box'));
