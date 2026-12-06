@@ -60,6 +60,9 @@ def main():
             done = trackside.fill(year, season)
             print(f"track data {year}: {done} weekends")
             sides += done
+            done = trackside.fill_positions(year, season)
+            print(f"car positions {year}: {done} weekends")
+            sides += done
         except RuntimeError as err:
             print(f"openf1 {year} stopped: {err}")
     if got:
