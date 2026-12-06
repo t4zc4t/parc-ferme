@@ -1554,3 +1554,20 @@ a.story-btn { display: inline-flex; align-items: center; text-decoration: none; 
   .top-row .theme-btn { height: 38px; width: 38px; }
 }
 @media (max-width: 640px) { .top-row .theme-btn { position: static; } }
+
+/* stewards on race pages */
+.stewards { list-style: none; margin: 0; padding: 0; display: grid; }
+.st-doc { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.st-doc:first-child { border-top: 0; }
+.st-kind { justify-self: start; padding: 2px 8px; border-radius: 3px; font: 700 11px var(--body); letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--line-2); color: var(--soft); }
+.st-pen { color: var(--pink); border-color: color-mix(in srgb, var(--pink) 50%, transparent); }
+.st-sum { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); }
+.st-what a { font-weight: 600; }
+.st-what a:hover { color: var(--pink); }
+.st-doc-link { font-size: 12px; color: var(--dim); }
+.st-doc-link:hover { color: var(--pink); }
+@media (max-width: 640px) { .st-doc { grid-template-columns: 1fr auto; } .st-what { grid-column: 1 / -1; grid-row: 2; } }
+.st-more { margin-top: 12px; }
+.st-routine { margin: 14px 0 0; font-size: 13px; line-height: 1.7; color: var(--dim); }
+.st-routine a { color: var(--soft); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.st-routine a:hover { color: var(--pink); }

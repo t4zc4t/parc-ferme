@@ -21,6 +21,7 @@ import replay  # noqa: E402
 import season  # noqa: E402
 import sitegen  # noqa: E402
 import speed  # noqa: E402
+import stewards  # noqa: E402
 import trackside  # noqa: E402
 import store  # noqa: E402
 
@@ -150,6 +151,12 @@ def race_extras(now):
             except RuntimeError as err:
                 print(f"round {r['round']} laps failed: {err}")
             break
+    # the stewards' documents from fia.com, which isn't openf1 and stays open during sessions
+    try:
+        if stewards.fill(year, data, now):
+            labels.append("stewards")
+    except RuntimeError as err:
+        print(f"stewards failed: {err}")
     # everything below is openf1, which is shut around live sessions
     if openf1.locked(data, now, sitegen.MINUTES):
         print("openf1 is closed for a live session, trying later")

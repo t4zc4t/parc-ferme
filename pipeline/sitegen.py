@@ -12,6 +12,7 @@ import races
 import history
 import og
 import ratings
+import stewards
 import standings
 import trivia
 from compare import is_pole, lap_secs, quali_gap
@@ -341,6 +342,7 @@ def build(now=None):
     grid = {d["d"] for d in raced["standings"]["drivers"]} | {x["d"] for r in raced["rounds"] for x in r["results"]}
     changed |= history.build(seasons, names, out, grid)
     changed |= ratings.build(seasons, names, out)
+    changed |= stewards.publish(out)
     try:
         changed |= og.build(out)
     except Exception as err:     # a picture never stops the data going out
