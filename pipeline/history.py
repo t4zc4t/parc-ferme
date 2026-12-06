@@ -209,7 +209,9 @@ def build(seasons, names, out, grid):
     years = []
     for s in seasons:
         rnds = [r for r in s["rounds"] if r["results"]]
-        if not s["complete"] or not rnds or not s["standings"]["drivers"]:
+        # every race run counts too, even before the last one turns official
+        done = s["complete"] or (s["rounds"] and len(rnds) == len(s["rounds"]))
+        if not done or not rnds or not s["standings"]["drivers"]:
             continue
         w = wrapped(s, rnds, names, car)
         if w:
