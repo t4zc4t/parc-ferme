@@ -14,7 +14,7 @@ import store
 
 SITE = "https://parc-ferme.pages.dev"
 PAGES = ["/", "/standings", "/races", "/drivers", "/teams", "/circuits", "/compare", "/ratings", "/analysis",
-         "/trivia", "/sitemap.xml", "/feed.xml"]
+         "/sitemap.xml", "/feed.xml"]
 # how long a new data commit gets to show up live before it counts as stuck
 GRACE = timedelta(minutes=30)
 

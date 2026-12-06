@@ -40,9 +40,6 @@
       <a href="/compare">Compare</a>
       <a href="/ratings">Car or driver</a>
       <a href="/analysis">Analysis</a>
-      <details class="nav-more"><summary>More</summary><div class="nav-menu">
-        <a href="/trivia">Trivia</a>
-      </div></details>
     </nav>
   </div>
 </header>
@@ -55,31 +52,31 @@
       <select class="pick-sel season-sel" id="year" aria-label="Season"></select>
       <button type="button" class="season-step" id="next-year" aria-label="Next season">→</button>
       <span class="label" id="year-note"></span>
+      <details class="cal-add">
+        <summary class="chip">Add to calendar</summary>
+        <div class="cal-menu">
+          <div class="cal-row">
+            <p class="cal-name">Every session<span class="cal-note">practice, qualifying, sprints and races</span></p>
+            <div class="cal-links">
+              <a class="chip" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fall.ics" rel="noopener" target="_blank">Google</a>
+              <a class="chip" href="webcal://parc-ferme.pages.dev/calendar/all.ics">Apple</a>
+              <a class="chip" href="https://outlook.live.com/calendar/0/addfromweb?url=https%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fall.ics&amp;name=Parc%20Ferm%C3%A9%20every%20session" rel="noopener" target="_blank">Outlook</a>
+              <a class="chip" href="/calendar/all.ics" download>.ics file</a>
+            </div>
+          </div>
+          <div class="cal-row">
+            <p class="cal-name">Qualifying and races<span class="cal-note">plus sprints, no practice</span></p>
+            <div class="cal-links">
+              <a class="chip" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fraces.ics" rel="noopener" target="_blank">Google</a>
+              <a class="chip" href="webcal://parc-ferme.pages.dev/calendar/races.ics">Apple</a>
+              <a class="chip" href="https://outlook.live.com/calendar/0/addfromweb?url=https%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fraces.ics&amp;name=Parc%20Ferm%C3%A9%20qualifying%20and%20races" rel="noopener" target="_blank">Outlook</a>
+              <a class="chip" href="/calendar/races.ics" download>.ics file</a>
+            </div>
+          </div>
+          <p class="cal-fine">In your time zone, and your calendar updates itself.</p>
+        </div>
+      </details>
     </div>
-    <details class="cal-add">
-      <summary class="chip">Add to calendar</summary>
-      <div class="cal-menu">
-        <div class="cal-row">
-          <p class="cal-name">Every session<span class="cal-note">practice, qualifying, sprints and races</span></p>
-          <div class="cal-links">
-            <a class="chip" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fall.ics" rel="noopener" target="_blank">Google</a>
-            <a class="chip" href="webcal://parc-ferme.pages.dev/calendar/all.ics">Apple</a>
-            <a class="chip" href="https://outlook.live.com/calendar/0/addfromweb?url=https%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fall.ics&amp;name=Parc%20Ferm%C3%A9%20every%20session" rel="noopener" target="_blank">Outlook</a>
-            <a class="chip" href="/calendar/all.ics" download>.ics file</a>
-          </div>
-        </div>
-        <div class="cal-row">
-          <p class="cal-name">Qualifying and races<span class="cal-note">plus sprints, no practice</span></p>
-          <div class="cal-links">
-            <a class="chip" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fraces.ics" rel="noopener" target="_blank">Google</a>
-            <a class="chip" href="webcal://parc-ferme.pages.dev/calendar/races.ics">Apple</a>
-            <a class="chip" href="https://outlook.live.com/calendar/0/addfromweb?url=https%3A%2F%2Fparc-ferme.pages.dev%2Fcalendar%2Fraces.ics&amp;name=Parc%20Ferm%C3%A9%20qualifying%20and%20races" rel="noopener" target="_blank">Outlook</a>
-            <a class="chip" href="/calendar/races.ics" download>.ics file</a>
-          </div>
-        </div>
-        <p class="cal-fine">In your time zone, and your calendar updates itself.</p>
-      </div>
-    </details>
     <div class="filters" role="search">
       <input class="field" type="search" id="race-q" placeholder="Filter by race, country, winner or team" aria-label="Filter races" autocomplete="off">
       <select class="field" id="race-team" aria-label="Winning team"><option value="">Any winning team</option></select>

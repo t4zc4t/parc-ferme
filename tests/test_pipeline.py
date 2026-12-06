@@ -337,6 +337,17 @@ class LapModel(unittest.TestCase):
             self.assertAlmostEqual(m.drv[(2024, d)], v - mean, delta=0.05)
 
 
+class AnalysisTest(unittest.TestCase):
+    def test_every_question_has_a_topic_and_a_headline(self):
+        import questions
+        seasons = list(store.all_seasons())
+        qs = questions.build(seasons, sitegen.Names(seasons), None)["questions"]
+        self.assertTrue(qs)
+        for q in qs:
+            self.assertIn(q["topic"], ("This season", "Drivers", "Race craft", "Records"), q["id"])
+            self.assertTrue(q["stat"] and q["stat"]["value"] and q["stat"]["label"], q["id"])
+
+
 class CarScoreTest(unittest.TestCase):
     """the car order can't lean on which session a lap came from, who drove or who was missing"""
     def test_missing_car_moves_no_one(self):

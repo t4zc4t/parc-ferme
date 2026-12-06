@@ -278,7 +278,8 @@
     }, c)));
 
     body.textContent = '';
-    rows.forEach((r, i) => {
+    // the top of the order here, the whole table is one click away
+    rows.slice(0, 12).forEach((r, i) => {
       const cells = which === 'teams'
         ? [el('td', { class: 'driver' }, r.team)]
         : [el('td', { class: 'driver' }, driverLink(r.id, el('span', { class: 'code mono' }, r.code), ...PF.name(r.driver))),
