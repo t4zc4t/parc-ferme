@@ -9,7 +9,7 @@ import practice
 import questions
 import studies
 import races
-import grid
+import grid as next_grid
 import history
 import og
 import ratings
@@ -344,7 +344,7 @@ def build(now=None):
     changed |= history.build(seasons, names, out, grid)
     changed |= ratings.build(seasons, names, out)
     changed |= stewards.publish(out)
-    changed |= grid.build(seasons, names, out)
+    changed |= next_grid.build(seasons, names, out)
     try:
         changed |= og.build(out)
     except Exception as err:     # a picture never stops the data going out
