@@ -7,6 +7,7 @@ One file per season, site/standings/<year>.json:
            pos and final are the official place and points
   teams    [{id, name, pts, wins}] from 1958, when the constructors' title began
   battles  [{team, a, b, rounds, quali, race, points, gap}] each team's main pairing
+  pitStops {teams: [{team, rank, median, best, quick, slow, stops}], fastest} stationary times, 2024 on
   complete true once the season is over
   dropped  true before 1991, when only a driver's best results counted, so running
            totals can end higher than the official points
@@ -15,8 +16,39 @@ import statistics
 from collections import defaultdict
 
 from compare import classified, is_pole, quali_gap
+import store
 
 FIRST_TEAMS = 1958
+
+
+def pit_stops(s, names):
+    """each team's stationary times over the season (car stopped in the box, from 2024),
+    ranked on the middle stop; stops over 6 s are counted as problems, not service"""
+    import openf1
+    by = defaultdict(list)
+    fastest = None
+    for r in s["rounds"]:
+        try:
+            page = store.read_json(openf1.path(s["year"], r["round"]))
+        except (FileNotFoundError, ValueError):
+            continue
+        team = {x["d"]: x["c"] for x in r["results"]}
+        for d, lap, lane, stop in page.get("pits") or []:
+            if stop and 1.0 < stop < 60 and d in team:
+                by[team[d]].append(stop)
+                if fastest is None or stop < fastest["time"]:
+                    fastest = {"time": stop, "id": d, "name": names.driver(d), "teamId": team[d],
+                               "team": names.team(team[d]), "round": r["round"], "race": r["name"]}
+    rows = []
+    for c, v in by.items():
+        if len(v) < 8:
+            continue
+        rows.append({"teamId": c, "team": names.team(c), "stops": len(v), "median": round(statistics.median(v), 2),
+                     "best": round(min(v), 1), "quick": sum(x < 2.5 for x in v), "slow": sum(x > 6 for x in v)})
+    rows.sort(key=lambda x: (x["median"], x["best"]))
+    for i, x in enumerate(rows):
+        x["rank"] = i + 1
+    return {"teams": rows, "fastest": fastest} if rows else None
 
 
 def battles(s, names):
@@ -137,6 +169,7 @@ def season(s, names):
         "year": s["year"],
         "complete": bool(s["complete"]),
         "battles": battles(s, names),
+        "pitStops": pit_stops(s, names),
         "dropped": s["year"] < 1991,
         "total": len(s["rounds"]),
         "rounds": [{"round": r["round"], "name": r["name"].replace(" Grand Prix", " GP"),

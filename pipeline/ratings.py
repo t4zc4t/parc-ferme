@@ -19,6 +19,7 @@ import statistics
 from collections import defaultdict
 
 import carprofile
+import openf1
 import laptime
 import radio
 import speed
@@ -141,7 +142,7 @@ def season_page(year, weeks, race, quali, both, names, spread):
     # cars, weekend by weekend, as a gap to the best car
     weekly = defaultdict(dict)
     profiles, team_of, drivers_of = [], {}, defaultdict(set)
-    fails, stops = defaultdict(int), defaultdict(list)
+    fails, stops, still = defaultdict(int), defaultdict(list), defaultdict(list)
     for w in ws:
         rd = w["rnd"]["round"]
         team = {x["d"]: x["c"] for x in w["rnd"]["results"]}
@@ -177,7 +178,17 @@ def season_page(year, weeks, race, quali, both, names, spread):
                     stops[team[p[0]]].append(p[3] / 1000)
         except FileNotFoundError:
             pass
+        try:
+            for d, _, _, stop in store.read_json(openf1.path(year, rd)).get("pits") or []:
+                if stop and 1.0 < stop < 6 and d in team:
+                    still[team[d]].append(stop)
+        except (FileNotFoundError, ValueError):
+            pass
     prof = carprofile.season(profiles)
+    # the time stopped in the box says more about a crew than the whole pit lane, so use it
+    # once a season has enough of it
+    if sum(len(v) >= 5 for v in still.values()) >= 8:
+        stops = still
     best_stop = min((statistics.median(v) for v in stops.values() if len(v) >= 5), default=None)
     cars = []
     for c, rows in weekly.items():

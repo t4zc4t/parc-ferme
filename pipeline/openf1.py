@@ -1,7 +1,7 @@
 """Tyres, safety cars and weather for races since 2023, from OpenF1's free tier.
 
 Free limits are 3 requests a second and 30 a minute, so calls are spaced 2.1s apart.
-Three requests per race (stints, race control, weather) plus one per season to find
+Four requests per race (stints, race control, weather, pit stops) plus one per season to find
 the sessions. Stored as openf1/<year>/<round>.json.
 """
 import json
@@ -164,8 +164,39 @@ def race(year, rnd, key):
         "stints": stints,
         "periods": periods(get(f"race_control?session_key={key}")),
         "weather": weather(get(f"weather?session_key={key}")),
+        "pits": pits(get(f"pit?session_key={key}"), numbers),
     }
     return store.write_json(path(year, rnd["round"]), out)
+
+
+def pits(rows, numbers):
+    """[driver, lap, pit lane seconds, stationary seconds or None]; the stationary time
+    (car stopped in the box) is only published from 2024, and not for every stop"""
+    out = []
+    for p in rows or []:
+        d = numbers.get(p.get("driver_number"))
+        if d and p.get("lap_number"):
+            out.append([d, p["lap_number"], p.get("lane_duration") or p.get("pit_duration"), p.get("stop_duration")])
+    return sorted(out, key=lambda x: (x[1], x[0]))
+
+
+def fill_pits(year, season):
+    """races saved before pit stops were kept get them added, once"""
+    todo = [r for r in season["rounds"] if have(year, r["round"])
+            and "pits" not in store.read_json(path(year, r["round"]))]
+    if year < FIRST or not todo:
+        return 0
+    by_day = sessions(year)
+    done = 0
+    for r in todo:
+        key = session_for(r, by_day)
+        if key is None:
+            continue
+        numbers = {int(x["no"]): x["d"] for x in r["results"] if x.get("no") and str(x["no"]).isdigit()}
+        page = store.read_json(path(year, r["round"]))
+        page["pits"] = pits(get(f"pit?session_key={key}"), numbers)
+        done += store.write_json(path(year, r["round"]), page)
+    return done
 
 
 def fill(year, season, limit=None, only=None):

@@ -43,6 +43,7 @@ def main():
             continue
         try:
             done = openf1.fill(year, season)
+            done += openf1.fill_pits(year, season)
             print(f"openf1 {year}: {done} races")
             got += done
             done = practice.fill(year, season)

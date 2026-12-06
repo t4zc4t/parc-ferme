@@ -139,6 +139,8 @@ Titles only count finished seasons, so a driver leading the current season isn't
 
 On the compare page "as scored" points are each season's championship points, or the race points when only some races counted (no sprints, no dropped scores). "Today's system" re-scores every Grand Prix finish as 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 so eras compare fairly. Until 1990 only a driver's best results counted and before 1979 only a team's best car scored, so the standings totals there are every point scored and the final table uses the official count.
 
+Pit stops from 2024 use the time the car is stopped in the box, which OpenF1 publishes for most stops (not every one, and none before 2024). The standings table ranks crews on their middle stop of the season, so one great or one botched stop doesn't decide it, needs at least 8 timed stops, and counts anything over 6 s as a problem rather than service. Race pages show the fastest stationary stops where they exist and pit lane time (entry to exit) otherwise, and the pit stop column on Car or driver switches to stationary time once a season has enough of it.
+
 On a race page the grid before the official one is just qualifying order, penalties only show once the official grid is out. A lapped car shows laps down, the API gives it a time but that's when it crossed the line, not a gap. The overtakes card counts places won at the line each lap where neither car had just pitted. The lap chart's shaded laps are a safety car or red flag and the rings are pit stops. Circuit outlines show today's layout, older races there may have used a different one.
 
 This is an independent, non-commercial fan project. It isn't associated with Formula 1 companies or any team.

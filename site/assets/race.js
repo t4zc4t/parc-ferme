@@ -530,11 +530,15 @@
   function pits() {
     $('pit-panel').hidden = false;
     // stops over a minute are red flag stops, not service
-    const ok = race.pits.filter(p => p[3] && p[3] < 60000).sort((a, b) => a[3] - b[3]).slice(0, 6);
+    // the time stopped in the box where it's published (2024 on), the pit lane otherwise
+    const still = race.stationary && race.stationary.length;
+    $('pit-note').textContent = still ? 'Time stopped in the box.' : 'Time in the pit lane, entry to exit.';
+    const ok = still ? race.stationary.map(([id, lap, , s]) => [id, lap, 0, s * 1000])
+      : race.pits.filter(p => p[3] && p[3] < 60000).sort((a, b) => a[3] - b[3]).slice(0, 6);
     $('pits').replaceChildren(...ok.map(([id, lap, , ms]) => {
       const r = byId.get(id) || { code: id, name: id };
       return el('li', { class: 'pit' },
-        el('span', { class: 'pit-time mono' }, (ms / 1000).toFixed(2) + 's'),
+        el('span', { class: 'pit-time mono' }, (ms / 1000).toFixed(still ? 1 : 2) + 's'),
         el('span', { class: 'pit-who' }, PF.driverLink(id, el('span', { class: 'code mono' }, r.code), r.name)),
         el('span', { class: 'pit-lap' }, 'lap ' + lap));
     }));

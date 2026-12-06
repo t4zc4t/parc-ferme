@@ -87,6 +87,23 @@
     $('w-cards').replaceChildren(...cards);
   }
 
+  // crews ranked on the middle stop, time stopped in the box
+  function pitStops() {
+    const p = data.pitStops;
+    $('pitstops').hidden = !p;
+    if (!p) return;
+    const f = p.fastest;
+    $('ps-fastest').textContent = f ? 'fastest: ' + f.time.toFixed(1) + 's, ' + f.name + ', ' + f.race.replace(' Grand Prix', ' GP') : '';
+    $('ps-body').replaceChildren(...p.teams.map(t => el('tr', t.rank === 1 ? { class: 'rt-first' } : null,
+      el('td', { class: 'num mono' }, t.rank),
+      el('td', null, el('a', { href: '/teams/' + t.teamId }, t.team)),
+      el('td', { class: 'num mono' }, t.median.toFixed(2) + 's'),
+      el('td', { class: 'num mono' }, t.best.toFixed(1) + 's'),
+      el('td', { class: 'num mono opt' }, t.quick + ' (' + Math.round(100 * t.quick / t.stops) + '%)'),
+      el('td', { class: 'num mono opt' }, t.slow),
+      el('td', { class: 'num mono opt' }, t.stops))));
+  }
+
   // each team's two drivers over the season, the one ahead on points first
   function battles() {
     const list = data.battles || [];
@@ -122,6 +139,7 @@
     data = d;
     wrapped(y);
     battles();
+    pitStops();
     const n = data.rounds.length;
     const at = wantRound ? data.rounds.findIndex(r => r.round === wantRound) + 1 : 0;
     wantRound = null;
