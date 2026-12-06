@@ -65,10 +65,14 @@ class Provisional(unittest.TestCase):
                     "name_acronym": s["drivers"][x["d"]].get("code"), "full_name": x["d"], "team_name": s["teams"][x["c"]]["name"]}
                    for n, x in numbers.items()]
         openf1.get = fake_openf1(res, [{"date_start": start, "session_key": 1}], drivers)
+        # start from the last official table, so a later race that's still provisional isn't counted twice
+        s["standings"] = copy.deepcopy(s.get("official_standings") or s["standings"])
+        for o in s["rounds"]:
+            if o is not r:
+                o.pop("provisional", None)
         before_pts = {x["d"]: x["pts"] for x in s["standings"]["drivers"]}
         r["results"] = []
         s.pop("official_standings", None)
-        s["standings"] = copy.deepcopy(s["standings"])
         # pretend the standings are from before this race
         for x in s["standings"]["drivers"]:
             x["pts"] -= next((o["pts"] for o in official if o["d"] == x["d"]), 0)
