@@ -163,6 +163,16 @@ def race_extras(now):
                 labels.append("tyres and safety cars")
         except RuntimeError as err:
             print(f"openf1 failed: {err}")
+    # stationary pit stop times usually land an hour or two after the race, so a race saved
+    # before then is read again once an hour for a few days
+    late = {r["round"] for r, age in finished
+            if timedelta(hours=1) < age < timedelta(days=4) and openf1.stops_missing(year, r["round"])}
+    if late and now.minute < 10 and year >= openf1.FIRST:
+        try:
+            if openf1.fill_pits(year, data, again=late):
+                labels.append("pit stop times")
+        except RuntimeError as err:
+            print(f"pit stop times failed: {err}")
     # speed trap readings from qualifying, one request a weekend
     traps = {r["round"] for r, age in finished
              if timedelta(hours=3) < age < timedelta(days=7) and not speed.have(year, r["round"])}
