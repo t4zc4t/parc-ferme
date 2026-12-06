@@ -3,6 +3,7 @@
 Each answer is {id, q, answer, body, chart, links, note}. Charts are either
 "bars" (one value per row) or "pairs" (a few drivers side by side, a row per stat).
 """
+import re
 import statistics
 from collections import Counter, defaultdict
 from datetime import date
@@ -45,8 +46,40 @@ def build(seasons, names, title):
             print(f"question {make.__name__} skipped: {err}")
             continue
         if item:
+            item["topic"] = TOPICS.get(item["id"], "Records")
+            item["stat"] = headline(item["chart"])
             out.append(item)
     return {"season": cur["year"], "questions": out}
+
+
+# what each question is about, for the filters on the analysis page
+TOPICS = {"youngest-champion": "Records", "hamilton-ferrari": "Drivers", "new-rules": "This season",
+          "rookies": "Drivers", "most-dominant": "Records", "best-overtaker": "Drivers",
+          "safety-cars": "Race craft", "pit-crews": "This season", "tyre-whisperer": "Race craft",
+          "pole-worth": "Records", "unluckiest": "Drivers"}
+
+
+def headline(chart):
+    """the one number a question's tile leads with, taken from its own chart"""
+    rows = chart.get("rows") or []
+    if not rows:
+        return None
+    if chart["type"] == "list":
+        return {"value": str(len(rows)), "label": chart.get("title", "")}
+    if chart["type"] == "pairs":
+        cols = chart["cols"]
+        pick = next((r for r in rows if "per race" in r["label"].lower() or "win rate" in r["label"].lower()), rows[0])
+        if len(cols) == 2:
+            return {"value": f"{pick['values'][0]} → {pick['values'][1]}",
+                    "label": f"{pick['label'].lower()}, {cols[0]} to {cols[1]}"}
+        best = pick.get("better")
+        best = 0 if best is None else best
+        what = re.sub(r"\s*\(.*?\)", "", pick["label"]).lower()
+        return {"value": str(pick["values"][best]), "label": f"{cols[best]}, {what}"}
+    row = next((r for r in rows if r.get("hot")), rows[0])
+    title = chart.get("title", "")
+    return {"value": str(row.get("display", row["value"])),
+            "label": row["label"] + (", " + title[0].lower() + title[1:] if title else "")}
 
 
 def age_on(dob, day):

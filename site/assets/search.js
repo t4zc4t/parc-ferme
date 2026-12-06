@@ -21,7 +21,7 @@
     if (items) return;
     items = [
       ['Standings', '/standings', 'Page'], ['Races and calendar', '/races', 'Page'], ['Drivers', '/drivers', 'Page'],
-      ['Compare drivers', '/compare', 'Page'], ['Analysis', '/analysis', 'Page'], ['Car or driver', '/ratings', 'Page'], ['Trivia and quiz', '/trivia', 'Page'],
+      ['Compare drivers', '/compare', 'Page'], ['Analysis', '/analysis', 'Page'], ['Car or driver', '/ratings', 'Page'], ['Trivia and quiz', '/#trivia', 'Page'],
       ['Teams', '/teams', 'Page'], ['Circuits', '/circuits', 'Page'], ['Season wrapped', '/standings', 'Page'],
     ].map(([name, href, kind]) => ({ name, href, kind, rank: 1 }));
     const get = p => PF.json(p).catch(() => null);

@@ -122,21 +122,23 @@
       const top3State = t.top3Locked ? 'champ' : !t.top3Alive ? 'out' : +t.pos <= 3 ? 'lead' : 'alive';
       const top3Word = { champ: 'Top 3 locked', out: 'Top 3 out of reach', lead: 'In the top 3', alive: 'Chasing the top 3' }[top3State];
       $('title-panel').hidden = false;
-      $('title-panel').append(
+      // the pill already says where they stand, so the line under it doesn't repeat it
+      const rest = (note, word) => {
+        const n = (note || '').replace(new RegExp('^' + word + '[,.]\\s*', 'i'), '');
+        return n ? n[0].toUpperCase() + n.slice(1) + '.' : '';
+      };
+      const half = (cls, pillState, pillWord, pct, cap, note) => el('div', { class: 'tp-half ' + cls },
         el('div', { class: 'tp-head' },
-          el('span', { class: 'pill tp-' + state }, word),
-          el('span', { class: 'tp-pct' }, state === 'out' ? '' : label),
-          state === 'out' || state === 'champ' ? null : el('span', { class: 'tp-cap' }, 'title chance')),
-        t.note && t.note !== word ? el('p', { class: 'tp-note' }, t.note + '.') : null,
-        el('div', { class: 'tp-head tp-sub' },
-          el('span', { class: 'pill tp-' + top3State }, top3Word),
-          el('span', { class: 'tp-pct' }, top3State === 'out' || top3State === 'champ' ? '' : PF.top3(t)),
-          top3State === 'out' || top3State === 'champ' ? null : el('span', { class: 'tp-cap' }, 'top 3 chance')),
-        el('p', { class: 'tp-note' }, t.top3Note + '.'),
+          el('span', { class: 'pill tp-' + pillState }, pillWord),
+          pct ? el('span', { class: 'tp-pct' }, pct) : null,
+          pct ? el('span', { class: 'tp-cap' }, cap) : null),
+        note ? el('p', { class: 'tp-note' }, note) : null);
+      $('title-panel').append(el('div', { class: 'tp-grid' },
+        half('', state, word, state === 'out' || state === 'champ' ? '' : label, 'title chance', rest(t.note, word)),
+        half('', top3State, top3Word, top3State === 'out' || top3State === 'champ' ? '' : PF.top3(t), 'top 3 chance', rest(t.top3Note, top3Word))),
         over ? null : el('p', { class: 'fine' }, state === 'out'
           ? 'Even winning every remaining race wouldn\'t win the title, the maximum is ' + t.maxPoints + ' points.'
-          : 'The most they can finish on is ' + t.maxPoints + ' points.')
-      );
+          : 'The most they can finish on is ' + t.maxPoints + ' points.'));
     }
 
     // teammate battle
