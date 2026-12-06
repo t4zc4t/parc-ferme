@@ -197,7 +197,19 @@ def season_page(year, weeks, race, quali, both, names, spread):
                "weeks": [{k: v for k, v in r.items() if k != "wear"} for _, r in sorted(rows.items())]}
         row["pace"] = round((row["quali"] + row["race"]) / 2, 3) if row["race"] is not None else row["quali"]
         cars.append(row)
-    cars.sort(key=lambda c: c["pace"])
+    # the car order is engineering only: time lost to the best car through straights and
+    # low, medium and high speed corners, from telemetry of the fastest qualifying laps.
+    # race and qualifying pace stay alongside, but tyres, run plans and experiments sway them
+    eng = {c["id"]: sum(c["profile"][k] for k in carprofile.SECTIONS)
+           for c in cars if all(c["profile"].get(k) is not None for k in carprofile.SECTIONS)}
+    if cars and len(eng) == len(cars):
+        best = min(eng.values())
+        for c in cars:
+            c["eng"] = round(eng[c["id"]] - best, 3)
+        cars.sort(key=lambda c: (c["eng"], c["pace"]))
+    else:
+        # seasons without position data yet fall back to pace
+        cars.sort(key=lambda c: c["pace"])
     for i, c in enumerate(cars):
         c["rank"] = i + 1
     # top speed: the fastest car's own figure, everyone else against it on the same weekends
