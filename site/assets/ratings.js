@@ -71,12 +71,15 @@
     const traps = page.cars.some(c => c.trap != null);
     const trap = c => c.kmh != null ? c.kmh.toFixed(1) + ' km/h' : c.trap == null ? '–' : Math.abs(c.trap) < 0.05 ? 'level' : signed(c.trap, 1);
     const wear = v => v == null ? '–' : signed(v, 2) + 's';
-    head('cars-head', [['#', 'num'], ['Car'], ['Qualifying', 'num'], ['Race pace', 'num'],
+    const eng = page.cars.some(c => c.eng != null);
+    head('cars-head', [['#', 'num'], ['Car'], ...(eng ? [['Engineering', 'num', 'time lost to the best car through every straight and corner']] : []),
+      ['Qualifying', 'num' + (eng ? ' opt' : '')], ['Race pace', 'num' + (eng ? ' opt' : '')],
       ...(traps ? [['Top speed', 'num opt']] : []), ['Tyre wear', 'num opt', 'seconds lost over 10 laps of tyre age, against the average car'], ['Through the season', 'opt']]);
     $('cars').replaceChildren(...page.cars.map(c => el('tr', c.rank === 1 ? { class: 'rt-first' } : null,
       td(c.rank, 'num mono'),
       td([team(c.id, c.team), el('span', { class: 'rt-sub' }, c.drivers.join(', '))]),
-      td(gap(c.quali), 'num mono rt-hot'), td(gap(c.race), 'num mono'),
+      ...(eng ? [td(gap(c.eng), 'num mono rt-hot')] : []),
+      td(gap(c.quali), 'num mono' + (eng ? ' opt' : ' rt-hot')), td(gap(c.race), 'num mono' + (eng ? ' opt' : '')),
       ...(traps ? [td(trap(c), 'num mono opt')] : []),
       td(wear(c.wear), 'num mono opt'), td(line(c.weeks), 'opt'))));
   }
