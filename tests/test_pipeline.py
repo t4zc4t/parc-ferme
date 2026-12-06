@@ -341,6 +341,26 @@ class LapModel(unittest.TestCase):
             self.assertAlmostEqual(m.drv[(2024, d)], v - mean, delta=0.05)
 
 
+class StewardsTest(unittest.TestCase):
+    """both layouts of the FIA document list read the same way"""
+    def test_new_and_old_pages(self):
+        import stewards
+        new = ('<li class="document-row key-1"><a href="/system/files/decision-document/x.pdf" download>'
+               '<div class="title"> Doc 48 - Infringement - Car 18 - Unsafe act </div>'
+               '<div class="published">Published on <span class="date-display-single">29.11.26 19:47</span></div></li>'
+               '<li class="document-row key-2"><a href="/system/files/decision-document/y.pdf" download>'
+               '<div class="title"> Doc 50 - Final Race Classification </div>'
+               '<div class="published">Published on <span class="date-display-single">29.11.26 20:40</span></div></li>')
+        old = ('<li class="document-row key-3"><a href="/sites/default/files/decision-document/2023 B - Summons - Car 4 - Alleged unsafe release of car 21.pdf" download>'
+               '<div class="title"><div class="field"><div class="field-item even">Summons - Car 4 - Alleged unsafe release of car 21</div></div></div>'
+               '<div class="published"><span class="date-display-single">03.03.23 17:30</span></div></li>')
+        a = stewards.parse(new)
+        self.assertEqual([(d["n"], d["kind"], d["what"], d["cars"]) for d in a], [(48, "Infringement", "Unsafe act", [18])])
+        b = stewards.parse(old)
+        self.assertEqual((b[0]["n"], b[0]["kind"], b[0]["cars"], b[0]["at"]), (None, "Summons", [4, 21], "2023-03-03 17:30"))
+        self.assertIn("%20", b[0]["url"])
+
+
 class AnalysisTest(unittest.TestCase):
     def test_every_question_has_a_topic_and_a_headline(self):
         import questions

@@ -544,6 +544,42 @@
     }));
   }
 
+  // the stewards' documents for the weekend, straight from the FIA
+  if (year >= 2023) stewards();
+  async function stewards() {
+    let s;
+    try { s = await PF.json('/data/stewards/' + year + '/' + round + '.json'); } catch (e) { return; }
+    if (!s.docs || !s.docs.length) return;
+    const who = {}, car = {};
+    race.results.forEach(r => { who[r.id] = r; if (r.no) car[r.no] = r; });
+    const tone = k => /^(offence|infringement)$/i.test(k) ? 'st-pen' : /^summons$/i.test(k) ? 'st-sum' : 'st-dec';
+    // "impeding of car 27" reads better with the driver's name in it
+    const named = t => t.toLowerCase().replace(/\bcar (\d{1,2})\b/g, (m, n) => car[n] ? car[n].name.split(' ').slice(-1)[0] : m);
+    const docs = s.docs.slice().reverse();
+    const aboutSomeone = docs.filter(d => (d.drivers || []).some(id => who[id]));
+    const routine = docs.filter(d => !aboutSomeone.includes(d));
+    const row = d => {
+      const first = d.drivers.find(id => who[id]);
+      return el('li', { class: 'st-doc' },
+        el('span', { class: 'st-kind ' + tone(d.kind) }, d.kind),
+        el('span', { class: 'st-what' }, PF.driverLink(first, who[first].name), el('span', { class: 'dim' }, ', ' + named(d.what))),
+        el('a', { class: 'st-doc-link mono', href: d.url, target: '_blank', rel: 'noopener' }, d.n ? 'Doc ' + d.n : 'PDF'));
+    };
+    const SHOW = 10;
+    const list = $('stewards');
+    list.replaceChildren(...aboutSomeone.slice(0, SHOW).map(row));
+    if (aboutSomeone.length > SHOW) {
+      const more = el('button', { type: 'button', class: 'btn btn-quiet st-more' }, 'Show all ' + aboutSomeone.length);
+      more.addEventListener('click', () => { list.replaceChildren(...aboutSomeone.map(row)); more.remove(); });
+      list.after(more);
+    }
+    if (routine.length) {
+      list.parentElement.append(el('p', { class: 'st-routine' }, 'Also published: ',
+        ...routine.flatMap((d, i) => [i ? ', ' : '', el('a', { href: d.url, target: '_blank', rel: 'noopener' }, named(d.what))])));
+    }
+    $('stewards-panel').hidden = false;
+  }
+
   // what the ratings know about this weekend: radio, race control, and anyone far off their level
   if (year >= 2023) known();
   async function known() {
