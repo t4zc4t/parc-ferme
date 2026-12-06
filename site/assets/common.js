@@ -231,7 +231,7 @@ const PF = {
         el('div', { class: 'foot-brand' },
           el('a', { class: 'brand-name', href: '/' }, 'PARC FERMÉ'),
           el('p', null, 'Standings, results, replays and ratings, every season since 1950.')),
-        group('This season', [['Standings', '/standings'], ['Races and replays', '/races'], ['Car or driver', '/ratings'], ['Season wrapped', '/standings#wrapped']]),
+        group('This season', [['Standings', '/standings'], ['Races and replays', '/races'], ['Car or driver', '/ratings'], ['Season wrapped', '/standings#wrapped'], ['Next year\'s grid', '/grid']]),
         group('Since 1950', [['Drivers', '/drivers'], ['Teams', '/teams'], ['Circuits', '/circuits'], ['Compare drivers', '/compare']]),
         group('Read', [['Analysis', '/analysis'], ['Trivia', '/#trivia'], ['RSS feed', '/feed.xml']])));
     }

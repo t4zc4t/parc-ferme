@@ -341,6 +341,20 @@ class LapModel(unittest.TestCase):
             self.assertAlmostEqual(m.drv[(2024, d)], v - mean, delta=0.05)
 
 
+class GridTest(unittest.TestCase):
+    def test_next_grid_has_every_seat(self):
+        import grid
+        import tempfile
+        from pathlib import Path
+        seasons = list(store.all_seasons())
+        out = Path(tempfile.mkdtemp())
+        grid.build(seasons, sitegen.Names(seasons), out)
+        g = json.loads((out / "grid.json").read_text())
+        self.assertEqual(len(g["teams"]), 11)
+        self.assertEqual(sum(len(t["drivers"]) for t in g["teams"]), 22)
+        self.assertTrue(all(d["change"] in ("same", "full-time", "moves", "debut") for t in g["teams"] for d in t["drivers"]))
+
+
 class StewardsTest(unittest.TestCase):
     """both layouts of the FIA document list read the same way"""
     def test_new_and_old_pages(self):

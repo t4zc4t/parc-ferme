@@ -1571,3 +1571,23 @@ a.story-btn { display: inline-flex; align-items: center; text-decoration: none; 
 .st-routine { margin: 14px 0 0; font-size: 13px; line-height: 1.7; color: var(--dim); }
 .st-routine a { color: var(--soft); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .st-routine a:hover { color: var(--pink); }
+
+/* next season's grid */
+.grid-teams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.gr-team { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line-2); border-left: 3px solid var(--pink); border-radius: var(--radius); }
+.gr-head { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 12px; }
+.gr-pos { grid-row: span 2; font-size: 13px; color: var(--dim); }
+.gr-name { font-size: 24px; line-height: 1.15; }
+.gr-name a:hover { color: var(--pink); }
+.gr-meta { font-size: 13px; color: var(--dim); }
+.gr-drivers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.gr-driver { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.gr-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-weight: 600; }
+.gr-who a:hover { color: var(--pink); }
+.gr-tag { font-size: 12px; font-weight: 500; color: var(--cyan); }
+.gr-new { color: var(--pink); }
+.gr-was { font-size: 12px; color: var(--soft); white-space: nowrap; }
+@media (max-width: 1000px) { .grid-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .grid-teams { grid-template-columns: 1fr; } }
+.next-grid { color: var(--cyan); font-weight: 600; }
+.next-grid:hover { color: var(--pink); }
