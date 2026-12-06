@@ -337,6 +337,35 @@ class LapModel(unittest.TestCase):
             self.assertAlmostEqual(m.drv[(2024, d)], v - mean, delta=0.05)
 
 
+class CarScoreTest(unittest.TestCase):
+    """the car order can't lean on which session a lap came from, who drove or who was missing"""
+    def test_missing_car_moves_no_one(self):
+        import random
+        import carscore
+        truth = {"a": 0.0, "b": 0.3, "c": 0.6, "d": 0.9}
+        rnd = random.Random(3)
+        rows = []
+        for wk in range(20):
+            swing = rnd.gauss(0, 1)
+            for c, v in truth.items():
+                if c == "a" and wk % 3 == 0:
+                    continue    # the quickest car has no lap some weekends
+                rows += [(wk, c, v + swing + rnd.gauss(0, 0.05)) for _ in range(2)]
+        got = carscore.two_way(rows)
+        for c in truth:
+            self.assertAlmostEqual(got[c] - got["a"], truth[c], delta=0.05)
+
+    def test_session_and_track_shift(self):
+        import carscore
+        quali = [{"d": f"x{i}", "q1": "1:30.000", "q2": "1:29.500", "q3": "1:29.000" if i < 10 else ""}
+                 for i in range(15)] + [{"d": f"y{i}", "q1": "1:31.000"} for i in range(5)]
+        e12, e23 = carscore.shifts(quali)
+        self.assertAlmostEqual(e12, 100 * math.log(89.5 / 90), places=6)
+        self.assertAlmostEqual(e23, 100 * math.log(89 / 89.5), places=6)
+        self.assertEqual(carscore.session_of(89.5, quali[12]), "q2")
+        self.assertIsNone(carscore.session_of(88.9, quali[0]))    # a deleted lap
+
+
 class Ratings(unittest.TestCase):
     """the car and driver split has to agree with seasons people know"""
     @classmethod
