@@ -67,21 +67,39 @@
     flags(page);
   }
 
+  // which car order: the season or the late rounds, the driver taken out or left in
+  const view = { late: false, lead: false };
+  let shown;
+  document.querySelectorAll('#car-views .seg-btn').forEach(b => b.addEventListener('click', () => {
+    const k = 'late' in b.dataset ? 'late' : 'lead';
+    view[k] = b.dataset[k] === '1';
+    b.parentNode.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('on', x === b));
+    if (shown) cars(shown);
+  }));
+  const pick = c => {
+    const k = view.late ? (view.lead ? 'lateLead' : 'late') : (view.lead ? 'lead' : null);
+    return k ? (c.views || {})[k] : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race };
+  };
+
   function cars(page) {
+    shown = page;
     const traps = page.cars.some(c => c.trap != null);
     const trap = c => c.kmh != null ? c.kmh.toFixed(1) + ' km/h' : c.trap == null ? '–' : Math.abs(c.trap) < 0.05 ? 'level' : signed(c.trap, 1);
     const wear = v => v == null ? '–' : signed(v, 2) + 's';
     const eng = page.cars.some(c => c.eng != null);
-    head('cars-head', [['#', 'num'], ['Car'], ...(eng ? [['Engineering', 'num', 'a lap behind the best car with the driver taken out, tyre wear included']] : []),
+    const views = page.cars.some(c => c.views);
+    $('car-views').hidden = !views;
+    const list = eng && views ? page.cars.filter(pick).sort((a, b) => pick(a).rank - pick(b).rank) : page.cars;
+    head('cars-head', [['#', 'num'], ['Car'], ...(eng ? [[view.lead ? 'With driver' : 'Car only', 'num', view.lead ? 'a lap behind the best car, lead driver in' : 'a lap behind the best car with the driver taken out']] : []),
       ['Qualifying', 'num' + (eng ? ' opt' : '')], ['Race pace', 'num' + (eng ? ' opt' : '')],
       ...(traps ? [['Top speed', 'num opt']] : []), ['Tyre wear', 'num opt', 'seconds lost over 10 laps of tyre age, against the average car'], ['Through the season', 'opt']]);
-    $('cars').replaceChildren(...page.cars.map(c => el('tr', c.rank === 1 ? { class: 'rt-first' } : null,
-      td(c.rank, 'num mono'),
+    $('cars').replaceChildren(...list.map(c => { const v = eng && views ? pick(c) : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race }; return el('tr', v.rank === 1 ? { class: 'rt-first' } : null,
+      td(v.rank, 'num mono'),
       td([team(c.id, c.team), el('span', { class: 'rt-sub' }, c.drivers.join(', '))]),
-      ...(eng ? [td([gap(c.eng), c.engLow != null && c.eng > 0 ? el('span', { class: 'rt-range mono' }, Math.max(0, c.engLow).toFixed(2) + ' to ' + c.engHigh.toFixed(2)) : null], 'num mono rt-hot')] : []),
-      td(gap(c.quali), 'num mono' + (eng ? ' opt' : ' rt-hot')), td(gap(c.race), 'num mono' + (eng ? ' opt' : '')),
+      ...(eng ? [td([gap(v.eng), v.low != null && v.eng > 0 ? el('span', { class: 'rt-range mono' }, Math.max(0, v.low).toFixed(2) + ' to ' + v.high.toFixed(2)) : null], 'num mono rt-hot')] : []),
+      td(gap(v.quali), 'num mono' + (eng ? ' opt' : ' rt-hot')), td(gap(v.race), 'num mono' + (eng ? ' opt' : '')),
       ...(traps ? [td(trap(c), 'num mono opt')] : []),
-      td(wear(c.wear), 'num mono opt'), td(line(c.weeks), 'opt'))));
+      td(wear(c.wear), 'num mono opt'), td(line(c.weeks), 'opt')); }));
   }
 
   // time through each kind of corner and the straights, the way the TV shows it
