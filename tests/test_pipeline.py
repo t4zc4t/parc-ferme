@@ -453,6 +453,22 @@ class FastestStopTest(unittest.TestCase):
                                     [["albon", 10, 0, 2.0], ["lawson", 16, 0, 2.2]]), "lawson")
 
 
+class NextCalendarTest(unittest.TestCase):
+    """next season's dates show until the store has that season, then go"""
+    def test_shown_then_dropped(self):
+        import tempfile
+        import nextcal
+        from pathlib import Path
+        out = Path(tempfile.mkdtemp())
+        done = {"year": 2026, "rounds": [{"results": [{"d": "x"}]}]}
+        self.assertTrue(nextcal.build([done], out))
+        cal = json.loads((out / "nextcal.json").read_text())
+        self.assertEqual((cal["season"], len(cal["rounds"]), cal["rounds"][0]["circuit"]), (2027, 24, "bahrain"))
+        self.assertEqual(cal["rounds"][-1]["round"], 24)
+        nextcal.build([done, {"year": 2027, "rounds": [{"results": []}]}], out)
+        self.assertFalse((out / "nextcal.json").exists())
+
+
 class Ratings(unittest.TestCase):
     """the car and driver split has to agree with seasons people know"""
     @classmethod

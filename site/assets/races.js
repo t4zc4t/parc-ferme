@@ -16,6 +16,21 @@
   const nxt = sched && PF.nextSession(sched, now);
   const sessionsOf = round => sched ? (sched.rounds.find(r => r.round === round) || {}).sessions : null;
 
+  // next season's calendar, until its rounds are in the data
+  if (!focus) PF.json('/data/nextcal.json').then(cal => {
+    if (!cal || !cal.rounds.length) return;
+    const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const mon = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short' });
+    const span = (a, b) => mon(a) === mon(b) ? +a.slice(8) + '–' + +b.slice(8) + ' ' + mon(b) : +a.slice(8) + ' ' + mon(a) + '–' + +b.slice(8) + ' ' + mon(b);
+    $('next-season-title').textContent = 'The ' + cal.season + ' calendar';
+    $('next-season-body').replaceChildren(
+      ...cal.testing.map(t => el('tr', null, el('td', { class: 'num mono dim' }, '–'), el('td', null, 'Testing, ' + t.place), el('td', { class: 'num mono' }, span(t.start, t.end)))),
+      ...cal.rounds.map(r => el('tr', null, el('td', { class: 'num mono' }, r.round),
+        el('td', null, el('a', { href: '/circuits/' + r.circuit }, r.name)), el('td', { class: 'num mono' }, span(r.start, r.end)))));
+    $('next-season').hidden = false;
+    if (location.hash === '#next-season') $('next-season').scrollIntoView();
+  }).catch(() => {});
+
   const years = index.years.filter(y => y.races > 0 || y === index.years[0]).map(y => y.year);
   const asked = +new URLSearchParams(location.search).get('y');
   let year = years.includes(asked) ? asked : years[0];
