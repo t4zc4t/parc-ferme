@@ -51,6 +51,10 @@ def has_data(rnd, kind):
     return bool({"R": rnd["results"], "Q": rnd["quali"], "SR": rnd["sprint"]}.get(kind))
 
 
+# teams whose name in the source lags the one they race under now
+RENAMED = {"rb": "Racing Bulls"}
+
+
 class Names:
     """Driver and team names, newest season wins."""
     def __init__(self, seasons):
@@ -58,6 +62,9 @@ class Names:
         for s in seasons:
             self.drivers.update(s["drivers"])
             self.teams.update(s["teams"])
+        for cid, name in RENAMED.items():
+            if cid in self.teams:
+                self.teams[cid] = dict(self.teams[cid], name=name)
 
     def driver(self, did):
         d = self.drivers.get(did, {})

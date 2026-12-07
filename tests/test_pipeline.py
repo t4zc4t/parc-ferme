@@ -434,6 +434,25 @@ class CarScoreTest(unittest.TestCase):
         self.assertEqual(sorted(wk), list(range(5, 11)))
 
 
+class FastestStopTest(unittest.TestCase):
+    """the official fastest stop is read off the award page and goes to the right round"""
+    PAGE = ('<table><thead><tr><th>Grand Prix</th><th>Winner</th><th>Time</th></tr></thead><tbody>'
+            '<tr class="r"><td class="c"><a href="/x"><svg><title>Flag of Qatar</title></svg>Qatar</a></td>'
+            '<td><span><span><img></span>Racing Bulls</span></td><td>1.91s</td></tr>'
+            '<tr><td><a href="/y"><svg></svg>Abu Dhabi</a></td><td><span>Williams</span></td><td>1.95s</td></tr></tbody></table>')
+
+    def test_parse_and_match(self):
+        import dhl
+        rows = dhl.parse(self.PAGE)
+        self.assertEqual(rows, [("Qatar", "Racing Bulls", 1.91), ("Abu Dhabi", "Williams", 1.95)])
+        season = {"rounds": [{"round": 22, "results": [{"d": "lawson", "c": "rb"}]},
+                             {"round": 23, "results": [{"d": "albon", "c": "williams"}]}]}
+        got = dhl.match(rows, season)
+        self.assertEqual(got["22"], {"gp": "Qatar", "team": "rb", "time": 1.91})
+        self.assertEqual(dhl.driver("rb", {"lawson": "rb", "albon": "williams"},
+                                    [["albon", 10, 0, 2.0], ["lawson", 16, 0, 2.2]]), "lawson")
+
+
 class Ratings(unittest.TestCase):
     """the car and driver split has to agree with seasons people know"""
     @classmethod

@@ -7,7 +7,8 @@ One file per season, site/standings/<year>.json:
            pos and final are the official place and points
   teams    [{id, name, pts, wins}] from 1958, when the constructors' title began
   battles  [{team, a, b, rounds, quali, race, points, gap}] each team's main pairing
-  pitStops {teams: [{team, rank, median, best, quick, slow, stops}], fastest} stationary times, 2024 on
+  pitStops {teams: [{team, rank, median, best, awards, quick, slow, stops}], fastest} stationary
+           times from openf1, 2024 on; best, awards and fastest are the official DHL figures
   complete true once the season is over
   dropped  true before 1991, when only a driver's best results counted, so running
            totals can end higher than the official points
@@ -39,13 +40,33 @@ def pit_stops(s, names):
                 if fastest is None or stop < fastest["time"]:
                     fastest = {"time": stop, "id": d, "name": names.driver(d), "teamId": team[d],
                                "team": names.team(team[d]), "round": r["round"], "race": r["name"]}
+    # the official fastest stop of each race (DHL award) beats openf1's rounded, differently
+    # timed figure for "fastest", and counts each crew's awards
+    import dhl
+    awards, best = defaultdict(int), {}
+    for rd, a in ((dhl.load(s["year"]) or {}).get("rounds") or {}).items():
+        awards[a["team"]] += 1
+        best[a["team"]] = min(best.get(a["team"], 99), a["time"])
+        if fastest is None or fastest.get("official") is None or a["time"] < fastest["time"]:
+            r = next((x for x in s["rounds"] if str(x["round"]) == rd), None)
+            if r:
+                team = {x["d"]: x["c"] for x in r["results"]}
+                try:
+                    pits = store.read_json(openf1.path(s["year"], r["round"])).get("pits")
+                except (FileNotFoundError, ValueError):
+                    pits = None
+                who = dhl.driver(a["team"], team, pits)
+                fastest = {"time": a["time"], "id": who, "name": names.driver(who) if who else None, "teamId": a["team"],
+                           "team": names.team(a["team"]), "round": r["round"], "race": r["name"], "official": True}
+    if fastest and not fastest.get("official"):
+        fastest = None
     rows = []
     for c, v in by.items():
         if len(v) < 8:
             continue
         rows.append({"teamId": c, "team": names.team(c), "stops": len(v), "median": round(statistics.median(v), 2),
-                     "best": round(min(v), 1), "quick": sum(x < 2.5 for x in v), "slow": sum(x > 6 for x in v)})
-    rows.sort(key=lambda x: (x["median"], x["best"]))
+                     "best": best.get(c), "awards": awards[c], "quick": sum(x < 2.5 for x in v), "slow": sum(x > 6 for x in v)})
+    rows.sort(key=lambda x: (x["median"], -x["awards"]))
     for i, x in enumerate(rows):
         x["rank"] = i + 1
     return {"teams": rows, "fastest": fastest} if rows else None

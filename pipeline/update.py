@@ -22,6 +22,7 @@ import season  # noqa: E402
 import sitegen  # noqa: E402
 import speed  # noqa: E402
 import stewards  # noqa: E402
+import dhl  # noqa: E402
 import trackside  # noqa: E402
 import store  # noqa: E402
 
@@ -157,6 +158,12 @@ def race_extras(now):
             labels.append("stewards")
     except RuntimeError as err:
         print(f"stewards failed: {err}")
+    # the official fastest pit stop of each race, from formula1.com
+    try:
+        if dhl.fill(year, data, now) or dhl.backfill(store.all_seasons()):
+            labels.append("fastest stops")
+    except RuntimeError as err:
+        print(f"fastest stops failed: {err}")
     # everything below is openf1, which is shut around live sessions
     if openf1.locked(data, now, sitegen.MINUTES):
         print("openf1 is closed for a live session, trying later")
