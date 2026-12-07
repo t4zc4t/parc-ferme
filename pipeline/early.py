@@ -240,8 +240,10 @@ def fill(season, now):
                 added.append(f"round {rnd['round']} starting grid")
         for kind, (field, name) in KINDS.items():
             start = rnd["sessions"].get(kind)
-            # a provisional result is redone until it has the official grid in it
-            redo = kind != "Q" and kind in (rnd.get("provisional") or []) and kind not in (rnd.get("grids") or [])
+            # a provisional result is redone until it has the official grid in it, and once an hour
+            # after that, since the stewards' penalties after the flag change the order
+            prov = kind in (rnd.get("provisional") or [])
+            redo = prov and ((kind != "Q" and kind not in (rnd.get("grids") or [])) or now.minute < 10)
             if not start or (rnd[field] and not redo):
                 continue
             end = sitegen.when(start) + timedelta(minutes=sitegen.MINUTES[kind])

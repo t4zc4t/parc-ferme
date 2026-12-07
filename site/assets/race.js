@@ -532,10 +532,15 @@
     // stops over a minute are red flag stops, not service
     // the time stopped in the box where it's published (2024 on), the pit lane otherwise
     const still = race.stationary && race.stationary.length;
-    $('pit-note').textContent = still ? 'Time stopped in the box.' : 'Time in the pit lane, entry to exit.';
+    const f = race.fastestStop;
+    $('pit-note').textContent = (f ? 'Official fastest first, then ' : '') + (still ? (f ? 'time' : 'Time') + ' stopped in the box, to a tenth.' : (f ? 'time' : 'Time') + ' in the pit lane, entry to exit.');
     const ok = still ? race.stationary.map(([id, lap, , s]) => [id, lap, 0, s * 1000])
       : race.pits.filter(p => p[3] && p[3] < 60000).sort((a, b) => a[3] - b[3]).slice(0, 6);
-    $('pits').replaceChildren(...ok.map(([id, lap, , ms]) => {
+    const official = f ? [el('li', { class: 'pit' },
+      el('span', { class: 'pit-time mono' }, f.time.toFixed(2) + 's'),
+      el('span', { class: 'pit-who' }, f.id ? PF.driverLink(f.id, el('span', { class: 'code mono' }, (byId.get(f.id) || { code: f.id }).code), f.name) : f.team),
+      el('span', { class: 'pit-lap' }, 'official, ' + f.team))] : [];
+    $('pits').replaceChildren(...official, ...ok.map(([id, lap, , ms]) => {
       const r = byId.get(id) || { code: id, name: id };
       return el('li', { class: 'pit' },
         el('span', { class: 'pit-time mono' }, (ms / 1000).toFixed(still ? 1 : 2) + 's'),

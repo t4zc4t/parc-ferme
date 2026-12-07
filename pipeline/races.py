@@ -1,6 +1,7 @@
 """Site files for the race explorer: a list per season and one file per race."""
 import laps
 import findings
+import dhl
 import openf1
 import practice
 import replay
@@ -70,6 +71,13 @@ def build(seasons, names, out):
                     stops.setdefault(d, set()).add(lap)
                 extra["stints"] = {d: openf1.reconcile(v, stops.get(d, set())) for d, v in extra["stints"].items()}
                 page.update(extra)
+            # the official fastest stop, from the DHL award
+            award = ((dhl.load(year) or {}).get("rounds") or {}).get(str(r["round"]))
+            if award:
+                team = {x["d"]: x["c"] for x in r["results"]}
+                who = dhl.driver(award["team"], team, (store.read_json(tyre_file).get("pits") if has_tyres else None))
+                page["fastestStop"] = {"time": award["time"], "team": names.team(award["team"]), "teamId": award["team"],
+                                       "id": who, "name": names.driver(who) if who else None}
             if replay.have(year, r["round"]):
                 page["replay"] = True
                 page["findings"] = findings.cards(page, names)

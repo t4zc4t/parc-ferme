@@ -93,12 +93,13 @@
     $('pitstops').hidden = !p;
     if (!p) return;
     const f = p.fastest;
-    $('ps-fastest').textContent = f ? 'fastest: ' + f.time.toFixed(1) + 's, ' + f.name + ', ' + f.race.replace(' Grand Prix', ' GP') : '';
+    $('ps-fastest').textContent = f ? 'fastest: ' + f.time.toFixed(2) + 's, ' + (f.name ? f.name + ', ' + f.team : f.team) + ', ' + f.race.replace(' Grand Prix', ' GP') : '';
     $('ps-body').replaceChildren(...p.teams.map(t => el('tr', t.rank === 1 ? { class: 'rt-first' } : null,
       el('td', { class: 'num mono' }, t.rank),
       el('td', null, el('a', { href: '/teams/' + t.teamId }, t.team)),
       el('td', { class: 'num mono' }, t.median.toFixed(2) + 's'),
-      el('td', { class: 'num mono' }, t.best.toFixed(1) + 's'),
+      el('td', { class: 'num mono' }, t.best != null ? t.best.toFixed(2) + 's' : '–'),
+      el('td', { class: 'num mono' }, t.awards || '–'),
       el('td', { class: 'num mono opt' }, t.quick + ' (' + Math.round(100 * t.quick / t.stops) + '%)'),
       el('td', { class: 'num mono opt' }, t.slow),
       el('td', { class: 'num mono opt' }, t.stops))));
