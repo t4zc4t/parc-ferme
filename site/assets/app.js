@@ -88,6 +88,7 @@
     $('clock').hidden = true;
     $('clock-for').replaceChildren('The ' + (year + 1) + ' calendar isn\'t out yet, the countdown starts here once it is. ',
       el('a', { class: 'next-grid', href: '/grid' }, 'See the ' + (year + 1) + ' grid'));
+    nextSeason(year);
     const foot = document.querySelector('.clock-foot .text-link');
     foot.textContent = 'The ' + year + ' calendar';
     foot.href = '/races?y=' + year;
@@ -108,6 +109,35 @@
       w.leadChanges != null ? w.leadChanges + (w.leadChanges === 1 ? ' change' : ' changes') + ' of leader' : null,
       w.closest ? 'closest finish ' + w.closest.gap + 's' : null].filter(Boolean).join(', ');
     $('at-track').hidden = false;
+  }
+
+  // next season announced but not raced yet: count down to the first car on track
+  async function nextSeason(year) {
+    let cal;
+    try { cal = await PF.json('/data/nextcal.json'); } catch (e) { return; }
+    if (!cal || cal.season !== year + 1 || !cal.rounds.length) return;
+    const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const test = cal.testing[0], first = cal.rounds[0];
+    // testing and race weekends run on local days, so the count goes to the start of the first day there
+    const target = Date.parse((test ? test.start : first.start) + 'T00:00:00Z');
+    if (target <= Date.now()) return;
+    $('clock-for').replaceChildren('Until ' + (test ? 'testing in ' + test.place + ', ' + day(test.start) : 'the ' + first.name),
+      '. The ' + cal.season + ' season opens at the ' + first.name + ', ' + day(first.start) + '. ',
+      el('a', { class: 'next-grid', href: '/races#next-season' }, 'The ' + cal.season + ' calendar'), ' · ',
+      el('a', { class: 'next-grid', href: '/grid' }, 'the grid'));
+    const cells = {};
+    document.querySelectorAll('#clock b').forEach(b => { cells[b.dataset.unit] = b; });
+    const tick = () => {
+      let left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      cells.d.textContent = pad2(Math.floor(left / 86400)); left %= 86400;
+      cells.h.textContent = pad2(Math.floor(left / 3600)); left %= 3600;
+      cells.m.textContent = pad2(Math.floor(left / 60));
+      cells.s.textContent = pad2(left % 60);
+    };
+    tick();
+    clearInterval(clockTimer);
+    clockTimer = setInterval(tick, 1000);
+    $('clock').hidden = false;
   }
 
   // past winners and the outline of the next circuit, under the countdown

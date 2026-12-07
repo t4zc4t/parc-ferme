@@ -1595,3 +1595,6 @@ a.story-btn { display: inline-flex; align-items: center; text-decoration: none; 
 /* car order views */
 .rt-views { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) { .rt-views { width: 100%; } .rt-views .seg { width: 100%; } .rt-views .seg-btn { flex: 1; } }
+
+/* next season calendar */
+#next-season td.num { white-space: nowrap; }
