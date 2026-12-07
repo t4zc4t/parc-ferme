@@ -13,8 +13,16 @@ def finish_gap(r, lead_laps):
     return r.get("time") or status
 
 
+POLE_FROM_GRID = 2026
+
+
 def is_pole(rnd, quali, row):
-    # qualifying where we have it, the starting grid where we don't (before 1994, gaps in 1996-2002)
+    # from 2026 pole goes to whoever starts first after grid penalties, like F1's own pole
+    # award; before that the fastest qualifier where we have qualifying, the starting grid
+    # where we don't (before 1994, gaps in 1996-2002)
+    year = int(((rnd.get("sessions") or {}).get("R") or "0")[:4] or 0)
+    if year >= POLE_FROM_GRID and row.get("grid"):
+        return row["grid"] == 1
     return quali.get(row["d"]) == 1 if rnd["quali"] else row["grid"] == 1
 
 
