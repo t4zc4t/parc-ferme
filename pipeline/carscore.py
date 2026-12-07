@@ -1,23 +1,26 @@
 """How fast each car is with the driver and the track taken out, 2023 on.
 
-One number per car a season, in seconds a lap behind the best car:
+One number per car a season, in seconds a lap behind the best car, built from two readings
+of every weekend:
 
+  race      every clean race lap (laptime.py): the car's pace at a typical point of a stint,
+            so its tyre wear is in it, plus what its driver did that weekend
   one lap   every driver's fastest qualifying lap, cut into straights and low, medium and
-            high speed corners (sections.py), with three things taken off first
-              the session  a lap from Q1 ran on a slower track than one from Q3, so it's
-                           moved to Q3 by how much the same drivers found from one session
-                           to the next that day
-              the driver   the driver's own qualifying level (laptime.py) comes off, so the
-                           car is read as if the field's average driver had it
-              bad laps     a lap that doesn't match the official times (deleted) is dropped,
-                           and a weekend where the track changed too much between sessions
-                           (rain, red flags) is left out
-            then every lap is one reading of car + weekend, fitted over the season with a
-            heavy-tailed spread, so a missing car never moves anyone else's number and a
-            scrappy lap barely counts
-  tyres     each car's extra tyre wear from the race model, turned into the average time it
-            costs a lap over that race's typical stint
+            high speed corners (sections.py), with the session moved to Q3 by how much the
+            same drivers found from one session to the next, deleted laps dropped, and a
+            weekend where the track changed too much between sessions (rain, red flags)
+            left out
 
+From each one the driver's own level comes off (race and qualifying joined, ratings.py), so
+the car reads as if the field's average driver had it. Then only the team's quicker car
+counts that weekend: a team can run its second car on older parts or a worse strategy, and
+that's no measure of what the car can do. Every reading is one value of car + weekend,
+fitted over the season with a heavy-tailed spread, so a missing car never moves anyone else
+and a scrappy weekend barely counts. A race is fifty-odd laps and the grid is one, so the
+race counts twice as much as the lap.
+
+Next to it the same order with the lead driver left in (the car as it really raced), and
+both again over the last eight rounds only, since cars change a lot through a season.
 The range comes from refitting on the season's weekends drawn again at random.
 """
 import math
@@ -31,6 +34,8 @@ import sections
 NU = 4              # heavy tails for the one-lap readings
 SHIFT_MAX = 1.5     # % the track may change between sessions before a weekend is left out
 DRAWS = 300
+RACE_WEIGHT = 2     # the race against the one lap
+RECENT = 8          # rounds in the late season order
 Z_LOW, Z_HIGH = 0.1, 0.9
 
 
@@ -102,8 +107,18 @@ def two_way(rows, rounds=40):
     return car
 
 
+def lead(rows):
+    """the quicker of a team's cars each weekend"""
+    best = {}
+    for k, c, y in rows:
+        if (k, c) not in best or y < best[(k, c)]:
+            best[(k, c)] = y
+    return [(k, c, y) for (k, c), y in best.items()]
+
+
 def rows_of(weeks, kind=None):
-    """(weekend, car, % of that weekend's typical lap) for the whole lap or one kind"""
+    """(weekend, car, % of that weekend's typical lap) for the whole lap or one kind, the
+    team's quicker car only"""
     out = []
     for k, (team, reads) in weeks.items():
         tot = {d: sum(p.values()) for d, p in reads.items()}
@@ -113,42 +128,75 @@ def rows_of(weeks, kind=None):
                 out.append((k, team[d], 100 * math.log(tot[d] / ref)))
             elif kind in p:
                 out.append((k, team[d], 100 * p[kind] / ref))
+    return lead(out)
+
+
+def race_rows(race):
+    """race: round -> {driver: (car, % of the race's typical lap)}"""
+    return lead([(k, c, y) for k, got in race.items() for c, y in got.values()])
+
+
+def joint(weeks, race, rounds=40):
+    """car -> (score, one lap, race) in % of a lap; a car with no race reading keeps its lap"""
+    lap = two_way(rows_of(weeks), rounds) if weeks else {}
+    run = two_way(race_rows(race), rounds) if race else {}
+    out = {}
+    for c in set(lap) | set(run):
+        if c in lap and c in run:
+            out[c] = ((lap[c] + RACE_WEIGHT * run[c]) / (1 + RACE_WEIGHT), lap[c], run[c])
+        else:
+            v = lap.get(c, run.get(c))
+            out[c] = (v, lap.get(c), run.get(c))
     return out
 
 
-def season(weeks, wear, sec, seed=7):
-    """weeks: round -> (driver -> car, readings); wear: car -> % a lap lost to tyres over a
-    stint. Returns car -> {eng, low, high, lap, tyres, s_<kind>} in seconds."""
-    if len(weeks) < 3:
+def order(weeks, race, sec):
+    """car -> {eng, lap, race} in seconds behind the best car, nothing if too few weekends"""
+    if len(set(weeks) | set(race)) < 3:
         return {}
-    lap = two_way(rows_of(weeks))
-    score = {c: v + wear.get(c, 0.0) for c, v in lap.items()}
-    best = min(score, key=score.get)
-    out = {c: {"eng": sec(v - score[best]), "lap": sec(lap[c] - min(lap.values())),
-               "tyres": sec(wear.get(c, 0.0) - min(wear.get(x, 0.0) for x in lap))} for c, v in score.items()}
+    got = joint(weeks, race)
+    gap = lambda i: {c: v[i] - min(x[i] for x in got.values() if x[i] is not None) for c, v in got.items() if v[i] is not None}
+    eng, lap, run = gap(0), gap(1), gap(2)
+    return {c: {"eng": sec(eng[c]), "lap": sec(lap[c]) if c in lap else None, "race": sec(run[c]) if c in run else None}
+            for c in got}
+
+
+def season(weeks, race, sec, seed=7):
+    """weeks: round -> (driver -> car, one-lap readings); race: round -> {driver: (car, %)}.
+    Returns car -> {eng, lap, race, low, high, s_<kind>} in seconds behind the best car."""
+    out = order(weeks, race, sec)
+    if not out:
+        return {}
+    best = min(out, key=lambda c: out[c]["eng"])
     for kind in sections.KINDS:
-        part = two_way(rows_of(weeks, kind))
+        part = two_way(rows_of(weeks, kind)) if weeks else {}
         if part:
             top = min(part.values())
             for c, v in part.items():
-                out[c]["s_" + kind] = sec(v - top)
+                if c in out:
+                    out[c]["s_" + kind] = sec(v - top)
     # the range: the season's weekends drawn again, the gap to the same leader each time
     rnd = random.Random(seed)
-    keys = sorted(weeks)
+    keys = sorted(set(weeks) | set(race))
     draws = defaultdict(list)
     for _ in range(DRAWS):
         pick = [rnd.choice(keys) for _ in keys]
-        sample = {}
-        for i, k in enumerate(pick):
-            sample[(i, k)] = weeks[k]
-        got = two_way(rows_of(sample), rounds=15)
+        wk = {(i, k): weeks[k] for i, k in enumerate(pick) if k in weeks}
+        rc = {(i, k): race[k] for i, k in enumerate(pick) if k in race}
+        got = joint(wk, rc, rounds=15)
         if best not in got:
             continue
         for c, v in got.items():
-            draws[c].append(sec(v + wear.get(c, 0.0) - got[best] - wear.get(best, 0.0)))
+            draws[c].append(sec(v[0] - got[best][0]))
     for c, v in draws.items():
         if c in out and len(v) >= DRAWS // 2:
             v.sort()
             out[c]["low"] = v[int(Z_LOW * len(v))]
             out[c]["high"] = v[int(Z_HIGH * len(v)) - 1]
     return out
+
+
+def late(weeks, race):
+    """the same readings, last few rounds only"""
+    keep = set(sorted(set(weeks) | set(race))[-RECENT:])
+    return {k: v for k, v in weeks.items() if k in keep}, {k: v for k, v in race.items() if k in keep}

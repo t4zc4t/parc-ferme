@@ -226,32 +226,56 @@ def season_page(year, weeks, race, quali, both, names, spread):
                "weeks": [{k: v for k, v in r.items() if k != "wear"} for _, r in sorted(rows.items())]}
         row["pace"] = round((row["quali"] + row["race"]) / 2, 3) if row["race"] is not None else row["quali"]
         cars.append(row)
-    # the car order: one lap with the session and the driver taken out, plus what its tyre
-    # wear costs over a stint (carscore.py). Race and qualifying pace stay alongside, but
-    # tyre choices, run plans and experiments sway them
-    drv = {d: v for (y, d), v in quali["drv"].items() if y == year}
-    reads, wear = {}, defaultdict(list)
-    for w in ws:
-        rd = w["rnd"]["round"]
-        team = {x["d"]: x["c"] for x in w["rnd"]["results"]}
-        got = carscore.readings((w["side"] or {}).get("traces"), w["rnd"].get("quali"), team, drv)
-        if got:
-            reads[rd] = (team, got)
-        if rd in cars_w and w["stint"]:
-            for c, v in cars_w[rd]["extra"].items():
-                wear[c].append(v * (w["stint"] - 1) / 2)
-    wear = {c: statistics.mean(sorted(v)[len(v) // 10:len(v) - len(v) // 10]) for c, v in wear.items() if v}
-    score = carscore.season(reads, wear, sec)
+    # the car order (carscore.py): race and one lap, the driver taken off, the team's quicker
+    # car each weekend; then with the lead driver left in, and both over the late season
+    level = {d: v for (y, d), (v, _) in both.items() if y == year}
+    views = {}
+    for name, drv in (("out", level), ("lead", {})):
+        reads, run = {}, {}
+        for w in ws:
+            rd = w["rnd"]["round"]
+            team = {x["d"]: x["c"] for x in w["rnd"]["results"]}
+            got = carscore.readings((w["side"] or {}).get("traces"), w["rnd"].get("quali"), team, drv)
+            if got:
+                reads[rd] = (team, got)
+            wk = cars_w.get(rd)
+            if wk:
+                # the race at a typical point of a stint, so tyre wear is in it
+                age = (w["stint"] - 1) / 2 if w["stint"] else 0
+                got = {}
+                for d, c in team.items():
+                    key = (year, rd, d)
+                    if c in wk["car"] and key in race.inc and (year, d) in race.drv:
+                        got[d] = (c, wk["car"][c] + wk["extra"].get(c, 0.0) * age + race.drv[(year, d)]
+                                  + race.inc[key] - drv.get(d, 0.0))
+                if got:
+                    run[rd] = got
+        views[name] = (reads, run)
+    score = carscore.season(*views["out"], sec)
     if cars and all(c["id"] in score for c in cars):
         for c in cars:
             sc = score[c["id"]]
-            c["eng"], c["lap"], c["tyres"] = round(sc["eng"], 3), round(sc["lap"], 3), round(sc["tyres"], 3)
+            c["eng"] = round(sc["eng"], 3)
+            # the qualifying and race columns are the two parts of it
+            if sc["lap"] is not None:
+                c["quali"] = round(sc["lap"], 3)
+            if sc["race"] is not None:
+                c["race"] = round(sc["race"], 3)
             if "low" in sc:
                 c["engLow"], c["engHigh"] = round(sc["low"], 3), round(sc["high"], 3)
             for k in carprofile.SECTIONS:
                 if k in sc:
                     c["profile"][k] = round(sc[k], 3)
         cars.sort(key=lambda c: (c["eng"], c["pace"]))
+        # the other orders, each its own gap and place
+        other = {"lead": carscore.order(*views["lead"], sec), "late": carscore.order(*carscore.late(*views["out"]), sec),
+                 "lateLead": carscore.order(*carscore.late(*views["lead"]), sec)}
+        for name, got in other.items():
+            have = sorted((c for c in cars if c["id"] in got), key=lambda c: got[c["id"]]["eng"])
+            for i, c in enumerate(have):
+                g = got[c["id"]]
+                c.setdefault("views", {})[name] = {"eng": round(g["eng"], 3), "rank": i + 1, "quali": g["lap"] and round(g["lap"], 3),
+                                                   "race": g["race"] and round(g["race"], 3)}
     else:
         # seasons without position data yet fall back to pace
         cars.sort(key=lambda c: c["pace"])

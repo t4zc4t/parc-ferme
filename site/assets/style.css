@@ -1591,3 +1591,7 @@ a.story-btn { display: inline-flex; align-items: center; text-decoration: none; 
 @media (max-width: 640px) { .grid-teams { grid-template-columns: 1fr; } }
 .next-grid { color: var(--cyan); font-weight: 600; }
 .next-grid:hover { color: var(--pink); }
+
+/* car order views */
+.rt-views { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) { .rt-views { width: 100%; } .rt-views .seg { width: 100%; } .rt-views .seg-btn { flex: 1; } }

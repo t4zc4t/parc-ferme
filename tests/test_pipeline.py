@@ -414,6 +414,25 @@ class CarScoreTest(unittest.TestCase):
         self.assertEqual(carscore.session_of(89.5, quali[12]), "q2")
         self.assertIsNone(carscore.session_of(88.9, quali[0]))    # a deleted lap
 
+    def test_second_car_doesnt_sink_the_team(self):
+        import random
+        import carscore
+        # two equal cars, but team b runs its second car 0.5% down every weekend
+        rnd = random.Random(5)
+        race = {}
+        for wk in range(12):
+            swing = rnd.gauss(0, 1)
+            race[wk] = {"a1": ("a", swing + rnd.gauss(0, 0.02)), "a2": ("a", swing + 0.05 + rnd.gauss(0, 0.02)),
+                        "b1": ("b", swing + rnd.gauss(0, 0.02)), "b2": ("b", swing + 0.5 + rnd.gauss(0, 0.02))}
+        got = carscore.order({}, race, lambda v: v)
+        self.assertAlmostEqual(got["b"]["eng"] - got["a"]["eng"], 0, delta=0.05)
+
+    def test_late_rounds(self):
+        import carscore
+        wk, rc = carscore.late({r: None for r in range(1, 11)}, {r: None for r in range(1, 13)})
+        self.assertEqual(sorted(rc), list(range(5, 13)))
+        self.assertEqual(sorted(wk), list(range(5, 11)))
+
 
 class Ratings(unittest.TestCase):
     """the car and driver split has to agree with seasons people know"""
