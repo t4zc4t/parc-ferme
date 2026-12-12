@@ -138,6 +138,9 @@
     clearInterval(clockTimer);
     clockTimer = setInterval(tick, 1000);
     $('clock').hidden = false;
+    // the old season's calendar link is noise next to the new one
+    const old = document.querySelector('.clock-foot .text-link');
+    if (old) old.hidden = true;
   }
 
   // past winners and the outline of the next circuit, under the countdown
@@ -250,7 +253,8 @@
 
   function showTitle() {
     const t = home.title;
-    if (!t) return;
+    // once the season is run the champion is up top, no fight left to show
+    if (!t || t.finished) return;
     $('title').hidden = false;
     const top3 = stake === 'top3';
     $('fight-name').textContent = top3 ? 'Top 3 fight' : 'Title fight';

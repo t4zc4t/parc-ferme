@@ -453,6 +453,16 @@ class FastestStopTest(unittest.TestCase):
                                     [["albon", 10, 0, 2.0], ["lawson", 16, 0, 2.2]]), "lawson")
 
 
+class BuilderTest(unittest.TestCase):
+    """chassis-engine entries count for the team that built the car"""
+    def test_make(self):
+        import history
+        self.assertEqual(history.make("mclaren-ford"), "mclaren")
+        self.assertEqual(history.make("lotus-climax"), "team_lotus")
+        self.assertEqual(history.make("tec-mec"), "tec-mec")
+        self.assertEqual(history.make("red_bull"), "red_bull")
+
+
 class NextCalendarTest(unittest.TestCase):
     """next season's dates show until the store has that season, then go"""
     def test_shown_then_dropped(self):

@@ -14,8 +14,8 @@
   const rows = data.teams.map(t => {
     const tr = el('tr', null,
       el('td', { class: 'driver' }, el('a', { href: '/teams/' + t.id }, t.name)),
-      el('td', { class: 'mono dim' }, t.first === t.last ? t.first : t.first + '–' + t.last),
-      el('td', { class: 'num mono' }, t.entries), el('td', { class: 'num mono' }, t.wins), el('td', { class: 'num mono' }, t.titles || ''));
+      el('td', { class: 'mono dim nowrap' }, t.first === t.last ? t.first : t.first + '–' + t.last),
+      el('td', { class: 'num mono opt' }, t.entries), el('td', { class: 'num mono' }, t.wins), el('td', { class: 'num mono' }, t.titles || ''));
     tr.dataset.text = t.name.toLowerCase();
     tr.dataset.wins = t.wins;
     tr.dataset.now = t.last === newest ? '1' : '';

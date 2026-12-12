@@ -46,7 +46,11 @@ def find(all_sessions, kind, start):
 
 def numbers(season, rnd):
     """car number -> (driver, team) from the race results, else the season list"""
+    # the team each driver last raced for; the standings list teams in no set order
     teams = {s["d"]: s["c"][-1] for s in season["standings"]["drivers"] if s.get("c")}
+    for r in season["rounds"]:
+        for row in r["results"] or []:
+            teams[row["d"]] = row["c"]
     out = {int(d["number"]): (did, teams.get(did))
            for did, d in season["drivers"].items() if str(d.get("number") or "").isdigit()}
     for r in rnd["results"] or []:

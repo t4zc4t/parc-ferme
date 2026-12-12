@@ -36,9 +36,29 @@ def span(years):
     return str(years[0]) if years[0] == years[-1] else f"{years[0]}–{years[-1]}"
 
 
+# chassis-engine entries from the 1950s-70s (McLaren-Ford, Lotus-Climax...) go to the team that
+# built the car, the way team records are counted; a few names only look like a pair
+NOT_PAIRS = {"tec-mec", "arzani-volpini", "behra-porsche"}
+BUILDER = {"lotus": "team_lotus"}
+
+
+def make(c):
+    if "-" not in c or c in NOT_PAIRS:
+        return c
+    base = c.split("-")[0]
+    return BUILDER.get(base, base)
+
+
 def build(seasons, names, out, grid):
     """True if any file changed. grid: ids of this season's drivers, who have the full page"""
-    nm, tm = names.driver, names.team
+    nm = names.driver
+    pairs = {}
+
+    def tm(c):
+        if c in names.teams or c not in pairs:
+            return names.team(c)
+        # a builder that only ever raced as pairs: its name without the engine
+        return names.team(pairs[c]).split("-")[0].strip()
     changed = False
     races = [(s["year"], r) for s in seasons for r in s["rounds"] if r["results"]]
 
@@ -53,12 +73,14 @@ def build(seasons, names, out, grid):
         quali = {q["d"]: q["pos"] for q in r["quali"]}
         rid = {"year": year, "round": r["round"], "name": r["name"]}
         top2 = [x for x in r["results"] if x["text"] in ("1", "2")]
-        if len(top2) == 2 and top2[0]["c"] == top2[1]["c"]:
-            team[top2[0]["c"]]["one_two"] += 1
+        if len(top2) == 2 and make(top2[0]["c"]) == make(top2[1]["c"]):
+            team[make(top2[0]["c"])]["one_two"] += 1
         win = pole = None
         for row in r["results"]:
             d, c, text = row["d"], row["c"], row["text"] or ""
-            x, t = car[d], team[c]
+            if make(c) != c:
+                pairs.setdefault(make(c), c)
+            x, t = car[d], team[make(c)]
             if text in NOT_STARTED:
                 continue
             x["starts"] += 1
@@ -94,7 +116,7 @@ def build(seasons, names, out, grid):
                 ss["wins"] += 1
                 t["wins"].append(dict(rid, driver=d))
                 td["wins"] += 1
-                win = (d, c)
+                win = (d, make(c))
         cid = r["circuit"]["id"]
         circuit[cid]["info"] = r["circuit"]
         circuit[cid]["races"].append(dict(rid, winner=win, pole=pole))
@@ -110,9 +132,9 @@ def build(seasons, names, out, grid):
         if s["complete"] and st["drivers"]:
             d = st["drivers"][0]["d"]
             titles[d].append(s["year"])
-            champ_team[s["year"]] = car[d]["seasons"][s["year"]]["teams"].most_common(1)[0][0] if car[d]["seasons"][s["year"]]["teams"] else None
+            champ_team[s["year"]] = make(car[d]["seasons"][s["year"]]["teams"].most_common(1)[0][0]) if car[d]["seasons"][s["year"]]["teams"] else None
             if st["teams"]:
-                team_titles[st["teams"][0]["c"]].append(s["year"])
+                team_titles[make(st["teams"][0]["c"])].append(s["year"])
 
     shapes = trivia.tracks([s for s in seasons if s["year"] >= 2026])
     # open map outlines for the tracks we have no replay of
@@ -158,7 +180,8 @@ def build(seasons, names, out, grid):
         seasons_out = []
         for y in years:
             st = standing.get(y)
-            row = next((x for x in st["teams"] if x["c"] == cid), None) if st else None
+            # the builder's best placed entry that year
+            row = next((x for x in st["teams"] if make(x["c"]) == cid), None) if st else None
             seasons_out.append({"year": y, "pos": row["pos"] if row else None, "pts": row["pts"] if row else None,
                                 "wins": sum(1 for w in t["wins"] if w["year"] == y)})
         drivers = sorted(t["drivers"].items(), key=lambda kv: (-kv[1]["races"], kv[0]))
@@ -178,7 +201,10 @@ def build(seasons, names, out, grid):
         index.append({"id": cid, "name": page["name"], "first": years[0], "last": years[-1], "wins": page["wins"],
                       "titles": len(page["titles"]), "entries": page["entries"]})
     index.sort(key=lambda x: (-x["last"], -x["wins"], x["name"]))
-    changed |= store.write_json(out / "teams" / "index.json", {"teams": index})
+    merged = sorted({x["c"] for s in seasons for r in s["rounds"] for x in r["results"] or [] if make(x["c"]) != x["c"]})
+    for c in merged:
+        (out / "teams" / f"{c}.json").unlink(missing_ok=True)
+    changed |= store.write_json(out / "teams" / "index.json", {"teams": index, "merged": {c: make(c) for c in merged}})
 
     # ---- careers ----
     for d, x in car.items():
