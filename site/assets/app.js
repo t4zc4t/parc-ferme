@@ -123,7 +123,7 @@
     if (target <= Date.now()) return;
     $('clock-for').replaceChildren('Until ' + (test ? 'testing in ' + test.place + ', ' + day(test.start) : 'the ' + first.name),
       '. The ' + cal.season + ' season opens at the ' + first.name + ', ' + day(first.start) + '. ',
-      el('a', { class: 'next-grid', href: '/races#next-season' }, 'The ' + cal.season + ' calendar'), ' · ',
+      el('a', { class: 'next-grid', href: '/races?y=' + cal.season }, 'The ' + cal.season + ' calendar'), ' · ',
       el('a', { class: 'next-grid', href: '/grid' }, 'the grid'));
     const cells = {};
     document.querySelectorAll('#clock b').forEach(b => { cells[b.dataset.unit] = b; });

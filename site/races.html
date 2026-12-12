@@ -77,7 +77,7 @@
         </div>
       </details>
     </div>
-    <div class="filters" role="search">
+    <div class="filters" id="race-filters" role="search">
       <input class="field" type="search" id="race-q" placeholder="Filter by race, country, winner or team" aria-label="Filter races" autocomplete="off">
       <select class="field" id="race-team" aria-label="Winning team"><option value="">Any winning team</option></select>
       <div class="seg" role="group" aria-label="Show">
@@ -89,10 +89,6 @@
   </section>
 
   <section class="wrap block" id="next-season" hidden>
-    <div class="block-head">
-      <h2 id="next-season-title">Next season</h2>
-      <span class="note mono">dates as announced, session times follow</span>
-    </div>
     <div class="table-wrap panel">
       <table class="table">
         <thead><tr><th class="num">#</th><th>Grand Prix</th><th class="num">Dates</th></tr></thead>
@@ -109,7 +105,7 @@
     <div class="panel weekend" id="weekend"></div>
   </section>
 
-  <section class="wrap block">
+  <section class="wrap block" id="rounds-block">
     <div class="race-grid" id="rounds"><p class="dim">Loading races.</p></div>
     <p class="label empty-note" id="race-empty" hidden>No races match. <button type="button" class="link-btn" id="race-reset">Clear the filters</button></p>
   </section>

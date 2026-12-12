@@ -16,24 +16,21 @@
   const nxt = sched && PF.nextSession(sched, now);
   const sessionsOf = round => sched ? (sched.rounds.find(r => r.round === round) || {}).sessions : null;
 
-  // next season's calendar, until its rounds are in the data
-  if (!focus) PF.json('/data/nextcal.json').then(cal => {
-    if (!cal || !cal.rounds.length) return;
-    const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const years = index.years.filter(y => y.races > 0 || y === index.years[0]).map(y => y.year);
+  const asked = +new URLSearchParams(location.search).get('y');
+  let year = years.includes(asked) ? asked : years[0];
+  // next season's calendar sits in the picker as its own year until its rounds are in the data
+  const cal = focus ? null : await PF.json('/data/nextcal.json').catch(() => null);
+  if (cal && cal.rounds.length && !years.includes(cal.season)) {
+    years.unshift(cal.season);
+    if (asked === cal.season || location.hash === '#next-season') year = cal.season;
     const mon = d => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+d.slice(5, 7) - 1];
     const span = (a, b) => mon(a) === mon(b) ? +a.slice(8) + '–' + +b.slice(8) + ' ' + mon(b) : +a.slice(8) + ' ' + mon(a) + '–' + +b.slice(8) + ' ' + mon(b);
-    $('next-season-title').textContent = 'The ' + cal.season + ' calendar';
     $('next-season-body').replaceChildren(
       ...cal.testing.map(t => el('tr', null, el('td', { class: 'num mono dim' }, '–'), el('td', null, 'Testing, ' + t.place), el('td', { class: 'num mono' }, span(t.start, t.end)))),
       ...cal.rounds.map(r => el('tr', null, el('td', { class: 'num mono' }, r.round),
         el('td', null, el('a', { href: '/circuits/' + r.circuit }, r.name)), el('td', { class: 'num mono' }, span(r.start, r.end)))));
-    $('next-season').hidden = false;
-    if (location.hash === '#next-season') $('next-season').scrollIntoView();
-  }).catch(() => {});
-
-  const years = index.years.filter(y => y.races > 0 || y === index.years[0]).map(y => y.year);
-  const asked = +new URLSearchParams(location.search).get('y');
-  let year = years.includes(asked) ? asked : years[0];
+  }
 
   const sel = $('year');
   years.forEach(y => sel.append(el('option', { value: y }, String(y))));
@@ -113,6 +110,17 @@
     $('prev-year').disabled = years.indexOf(y) === years.length - 1;
     $('next-year').disabled = years.indexOf(y) === 0;
     history.replaceState(null, '', '/races?y=' + y);
+    // the announced calendar: dates only, no rounds to filter yet
+    const ahead = !!cal && y === cal.season;
+    $('next-season').hidden = !ahead;
+    $('race-filters').hidden = ahead;
+    $('rounds-block').hidden = ahead;
+    document.querySelector('.cal-add').hidden = ahead;
+    if (ahead) {
+      $('focus-block').hidden = true;
+      $('year-note').textContent = cal.rounds.length + ' races, dates as announced';
+      return;
+    }
     let season;
     try {
       season = await PF.json('/data/races/' + y + '.json');
