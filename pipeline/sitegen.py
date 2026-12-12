@@ -87,10 +87,24 @@ def row_out(r, names, lead_laps=None):
     }
 
 
+def main_team(season, d, listed):
+    """the team a driver raced most for that season (a stand-in can sit in two), ties to the
+    latest; the standings list them in no set order"""
+    seen = {}
+    for i, r in enumerate(season["rounds"]):
+        for row in r["results"] or []:
+            if row["d"] == d:
+                n, _ = seen.get(row["c"], (0, 0))
+                seen[row["c"]] = (n + 1, i)
+    if seen:
+        return max(seen, key=lambda c: seen[c])
+    return listed[-1] if listed else None
+
+
 def standings_out(season, names):
     return [{
         "pos": s["text"] or s["pos"], "id": s["d"], "driver": names.driver(s["d"]),
-        "code": names.code(s["d"]), "team": names.team(s["c"][-1]) if s["c"] else "",
+        "code": names.code(s["d"]), "team": names.team(main_team(season, s["d"], s["c"])) if s["c"] else "",
         "wins": s["wins"], "points": s["pts"],
     } for s in season["standings"]["drivers"]]
 
@@ -237,7 +251,7 @@ def drivers(seasons, current, names, today):
         points = sum(x["points"] or 0 for x in seasons_out)
         first = c["rows"][0] if c["rows"] else None
         info = names.drivers.get(did, {})
-        team = names.team(st["c"][-1]) if st["c"] else ""
+        team = names.team(main_team(current, did, st["c"])) if st["c"] else ""
         files[did] = {
             "id": did, "name": names.driver(did), "first": info.get("first", ""), "last": info.get("last", ""),
             "code": names.code(did), "number": info.get("number"), "nationality": info.get("nat"),

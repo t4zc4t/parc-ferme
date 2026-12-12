@@ -393,6 +393,16 @@ def build():
                 day = season_end.get(data.get("last")) or latest
             urls.append((f"{SITE}/{url}/{x['id']}", min(day, latest)))
             count += 1
+    # chassis-engine entries now live on the builder's page
+    if (DATA / "teams" / "index.json").exists():
+        merged = read(DATA / "teams" / "index.json").get("merged") or {}
+        rules = ROOT / "_redirects"
+        have = rules.read_text() if rules.exists() else ""
+        add = "".join(f"/teams/{c} /teams/{b} 301\n" for c, b in merged.items() if f"/teams/{c} " not in have)
+        if add:
+            rules.write_text(have + ("" if have.endswith("\n") or not have else "\n") + add)
+        for c in merged:
+            (ROOT / "teams" / f"{c}.html").unlink(missing_ok=True)
     career_tpl = (ROOT / "driver.html").read_text()
     for src in sorted((DATA / "careers").glob("*.json")):
         if src.stem in grid:

@@ -20,7 +20,7 @@
   if (!focus) PF.json('/data/nextcal.json').then(cal => {
     if (!cal || !cal.rounds.length) return;
     const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    const mon = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short' });
+    const mon = d => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+d.slice(5, 7) - 1];
     const span = (a, b) => mon(a) === mon(b) ? +a.slice(8) + '–' + +b.slice(8) + ' ' + mon(b) : +a.slice(8) + ' ' + mon(a) + '–' + +b.slice(8) + ' ' + mon(b);
     $('next-season-title').textContent = 'The ' + cal.season + ' calendar';
     $('next-season-body').replaceChildren(

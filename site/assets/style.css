@@ -918,7 +918,11 @@ select.field { cursor: pointer; }
   .replay-pickers { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
   .replay-pickers .cmp-label { grid-column: 1 / -1; }
   .replay-pickers .pick-sel { min-width: 0; width: 100%; }
-  .replay-pickers .cars-btn, .replay-pickers .name-mode, .replay-pickers .cmp-clear { grid-column: 1 / -1; width: 100%; }
+  .replay-pickers .name-mode, .replay-pickers .cmp-clear { grid-column: 1 / -1; width: 100%; }
+  .replay-pickers .follow-btn { grid-column: 1 / 2; }
+  .replay-pickers .cars-btn { grid-column: 2 / -1; }
+  .replay-pickers > .seg-btn { border: 1px solid var(--line-2); border-radius: var(--radius); width: 100%; }
+  .facts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cars-count { width: 100%; margin-left: 0; }
 }
 
@@ -1489,8 +1493,8 @@ nav a { padding: 8px 10px; }
 .story-line { margin: 0; font-size: clamp(17px, 2vw, 22px); line-height: 1.45; max-width: 46ch; opacity: .92; }
 .story-end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; position: relative; z-index: 3; }
 .story-tap { position: absolute; z-index: 2; top: 0; bottom: 0; width: 34%; border: 0; background: transparent; cursor: pointer; padding: 0; }
-.story-prev { left: 0; cursor: w-resize; }
-.story-next { right: 0; width: 66%; cursor: e-resize; }
+.story-prev { left: 0; }
+.story-next { right: 0; width: 66%; }
 .story-tap:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
 .story-foot { position: relative; z-index: 3; display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
 .story-btn { border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit; font: 600 13px var(--body); padding: 7px 14px; border-radius: var(--radius); cursor: pointer; }

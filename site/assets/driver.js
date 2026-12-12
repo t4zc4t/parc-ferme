@@ -99,6 +99,8 @@
     );
   }
 
+  function seasonOver(d) { return !!(d.season && d.season.title && d.season.title.racesLeft === 0 && !d.season.title.sprintsLeft); }
+
   function season(d) {
     const s = d.season;
     $('season-block').hidden = false;
@@ -113,8 +115,8 @@
       tile('Podiums', podiums, podiums ? 'in ' + s.rounds.length + ' races' : 'none yet')
     );
 
-    // title fight
-    if (s.title) {
+    // title fight, only while there is one; once it's over the tile above says it all
+    if (s.title && !over) {
       const t = s.title;
       const label = PF.chance(t);
       const state = label === 'Champion' ? 'champ' : !t.alive ? 'out' : t.pos === '1' ? 'lead' : 'alive';
@@ -263,7 +265,7 @@
     c.seasons.slice().reverse().forEach(s => {
       const champ = s.pos === '1' && s.year < d.season.year;
       body.append(el('tr', { class: champ ? 'champ' : null },
-        el('td', { class: 'mono' }, s.year + (s.year === d.season.year ? ' *' : '')),
+        el('td', { class: 'mono' }, s.year + (s.year === d.season.year && !seasonOver(d) ? ' *' : '')),
         el('td', { class: 'team' }, s.teams.join(', ')),
         el('td', { class: 'mono' }, s.races),
         el('td', { class: 'mono' }, s.wins),

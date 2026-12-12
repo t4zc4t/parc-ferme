@@ -591,7 +591,9 @@
     let page;
     try { page = await PF.json('/data/ratings/' + year + '.json'); } catch (e) { return; }
     const rows = [];
-    page.drivers.forEach(d => (d.flagged || []).filter(f => f.round === round).forEach(f => rows.push([d, f])));
+    // a driver quicker than usual with nothing behind it isn't news on a race page
+    const plain = f => f.off != null && f.off < 0 && /no cause reported/.test(f.why);
+    page.drivers.forEach(d => (d.flagged || []).filter(f => f.round === round && !plain(f)).forEach(f => rows.push([d, f])));
     if (!rows.length) return;
     rows.sort((a, b) => (a[1].off == null ? 0 : 1) - (b[1].off == null ? 0 : 1));
     $('known').replaceChildren(...rows.map(([d, f]) => el('li', null,
