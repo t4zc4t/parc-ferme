@@ -34,6 +34,7 @@ Drivers of a season average zero, so a car's number is its pace with the field's
 driver, and a driver's is their pace over that average in the same car.
 """
 import math
+import re
 import statistics
 from collections import defaultdict
 
@@ -76,12 +77,24 @@ def quali_gaps(rnd):
     return out
 
 
-def damaged(control):
-    """driver -> first lap they were shown the black and orange flag"""
+CARS = re.compile(r"\b(\d{1,2}) \([A-Z]{3}\)")
+
+
+def damaged(control, numbers=None):
+    """driver -> first lap their car may have been hurt: the black and orange flag, or a
+    collision race control named them in (numbers: car number -> driver)"""
     out = {}
     for m in control or []:
-        if m.get("d") and "BLACK AND ORANGE" in m["text"].upper() and m.get("lap"):
-            out.setdefault(m["d"], m["lap"])
+        text = m["text"].upper()
+        if not m.get("lap"):
+            continue
+        if m.get("d") and "BLACK AND ORANGE" in text:
+            out[m["d"]] = min(out.get(m["d"], m["lap"]), m["lap"])
+        elif numbers and "COLLISION" in text and "NO FURTHER" not in text:
+            for n in CARS.findall(m["text"]):
+                if n in numbers:
+                    d = numbers[n]
+                    out[d] = min(out.get(d, m["lap"]), m["lap"])
     return out
 
 
@@ -100,7 +113,7 @@ def race_laps(year, rnd, trackside=None, radio=None):
     neutral = set()
     for kind, a, b in tyres.get("periods") or []:
         neutral.update(range(a, b + 2))
-    hurt = damaged((trackside or {}).get("control", {}).get("race"))
+    hurt = damaged((trackside or {}).get("control", {}).get("race"), {str(x.get("no")): x["d"] for x in rnd["results"]})
     # what the team radio said: damage or a failure takes the whole race, an order the laps after it
     for d, flags in ((radio or {}).get("flags") or {}).items():
         for f in flags:
@@ -414,10 +427,10 @@ class Model:
                 off = sw - w * (self.drv[(y0, d)] + cars[(y0, rd)][team_of[key]])
                 self.inc[key] = (off / self.sigma2) / prec
                 self.inc_var[key] = 1 / prec
-                # only a slow weekend can be an incident (damage, a failure, a spin); a quick one
-                # is counted in full, since with two cars the faster can't be told from the
-                # teammate having a bad day, and bad days are what actually happen
-                self.inc_u[key] = t_weight(self.inc[key], self.tau2, self.nu_week) if self.inc[key] > 0 else 1.0
+                # every weekend counts in full: one only leaves on evidence (radio, a black and
+                # orange flag, a collision), which race_laps has already taken out; a weekend off
+                # the usual with no cause is the driver, a hard track included
+                self.inc_u[key] = 1.0
             # wet skill: each wet weekend is one reading (its wet laps against the same car on the
             # same laps), with the lap scatter and the weekend swing as its spread; pulled to zero
             # by how far apart drivers really are in the wet, itself read from the data
@@ -462,7 +475,10 @@ class Model:
                 cnt += len(r)
             self.sigma2 = max(tot / cnt, 1e-5)
             keys = list(self.inc)
-            self.tau2 = max(sum(self.inc_u[k] * (self.inc[k] ** 2 + self.inc_var[k]) for k in keys) / len(keys), 1e-5)
+            # how much a weekend usually swings, read robustly so a few wild weekends don't
+            # make every weekend look like noise; the weekends themselves all count in full
+            scale = [t_weight(self.inc[k], self.tau2, self.nu_week) for k in keys]
+            self.tau2 = max(sum(u * (self.inc[k] ** 2 + self.inc_var[k]) for u, k in zip(scale, keys)) / len(keys), 1e-5)
             steps = [(self.drv[(y0, d)] - self.drv[(y0 - 1, d)]) ** 2 + self.drv_var[(y0, d)] + self.drv_var[(y0 - 1, d)]
                      for (y0, d) in per if (y0 - 1, d) in per]
             if steps:

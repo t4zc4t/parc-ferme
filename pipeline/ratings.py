@@ -136,19 +136,6 @@ def control_notes(side, results):
     return notes
 
 
-def why(notes):
-    texts = [m["text"].upper() for m in notes]
-    if any("BLACK AND ORANGE" in t for t in texts):
-        return "black and orange flag (damage)"
-    if any("COLLISION" in t for t in texts):
-        return "involved in a collision"
-    if any(PENALTY.search(t) and "NO FURTHER" not in t for t in texts):
-        return "penalty"
-    if any("INCIDENT" in t for t in texts):
-        return "incident noted by race control"
-    return None
-
-
 def wet_of(race, d, sec):
     """a driver's wet pace over every season, against teammates on the same wet laps: quicker
     is positive, and it's only shown with two wet races behind it"""
@@ -320,7 +307,7 @@ def season_page(year, weeks, race, quali, both, names, spread):
     # drivers
     weeks_of, team_count = defaultdict(int), defaultdict(lambda: defaultdict(int))
     start_gain, over, pens, flagged = defaultdict(list), defaultdict(list), defaultdict(int), defaultdict(list)
-    finish = defaultdict(list)
+    finish, grid_obs = defaultdict(list), defaultdict(list)
     for w in ws:
         rd = w["rnd"]["round"]
         res = w["rnd"]["results"]
@@ -347,10 +334,6 @@ def season_page(year, weeks, race, quali, both, names, spread):
                 if key in race.inc and x["c"] in wk["car"]:
                     weeks_of[x["d"]] += 1
                     mine[x["d"]] = wk["car"][x["c"]] + race.drv.get((year, x["d"]), 0) + race.inc[key]
-                    if race.inc_u[key] < 0.5:
-                        flagged[x["d"]].append({"round": rd, "race": w["rnd"].get("name", ""),
-                                                "why": why(notes.get(x["d"], [])) or "no cause reported, read as a one-off",
-                                                "off": round(sec(race.inc[key]), 3)})
             # what was set aside on evidence: the radio, or a black and orange flag
             said = {"damage": "team radio: damage", "failure": "team radio: a failure", "orders": "team radio: team orders"}
             for d, fl in ((w["radio"] or {}).get("flags") or {}).items():
@@ -358,11 +341,23 @@ def season_page(year, weeks, race, quali, both, names, spread):
                     if d in team:
                         flagged[d].append({"round": rd, "race": w["rnd"].get("name", ""), "why": said[f["kind"]] + (
                             ", race left out" if f["kind"] != "orders" else f", laps from {f['lap']} left out"), "off": None})
-            for d, lap in laptime.damaged((w["side"] or {}).get("control", {}).get("race")).items():
+            control = (w["side"] or {}).get("control", {}).get("race")
+            orange = laptime.damaged(control)
+            for d, from_lap in laptime.damaged(control, {str(x.get("no")): x["d"] for x in res}).items():
                 if d in team and not any(f["round"] == rd and f["off"] is None for f in flagged[d]):
+                    what = "black and orange flag" if d in orange else "collision"
                     flagged[d].append({"round": rd, "race": w["rnd"].get("name", ""),
-                                       "why": f"black and orange flag, laps from {lap} left out", "off": None})
+                                       "why": f"{what}, laps from {from_lap} left out", "off": None})
             qpos = {q["d"]: q.get("pos") for q in w["rnd"].get("quali") or []}
+            # qualifying against the car alone, the same way: rivals in quicker cars that day
+            # against rivals who qualified ahead
+            qcar = {c: quali["car"].get((year, rd, c)) for c in set(team.values())}
+            for d, p in qpos.items():
+                c = team.get(d)
+                if p and c and qcar.get(c) is not None:
+                    others = [(o, qcar.get(team.get(o))) for o in qpos if team.get(o) not in (None, c) and qpos[o]]
+                    grid_obs[d].append((sum(v is not None and v < qcar[c] for _, v in others),
+                                        sum(qpos[o] < p for o, _ in others)))
             done = [x for x in res if str(x.get("text", "")).isdigit() and x["d"] in mine]
             for x in done:
                 g, qp = x.get("grid"), qpos.get(x["d"])
@@ -388,6 +383,15 @@ def season_page(year, weeks, race, quali, both, names, spread):
     else:
         par = lambda a: a
     result = {d: statistics.mean(par(a) - b for a, b in v) for d, v in finish.items() if len(v) >= 4}
+
+    def line(obs):
+        if len(obs) <= 10:
+            return lambda a: a
+        mx, my = statistics.mean(a for a, _ in obs), statistics.mean(b for _, b in obs)
+        k = sum((a - mx) * (b - my) for a, b in obs) / (sum((a - mx) ** 2 for a, _ in obs) or 1)
+        return lambda a: my + k * (a - mx)
+    qpar = line([o for v in grid_obs.values() for o in v])
+    grid_res = {d: statistics.mean(qpar(a) - b for a, b in v) for d, v in grid_obs.items() if len(v) >= 4}
     rows = []
     for (y, d), (v, var) in both.items():
         if y != year or weeks_of[d] < MIN_WEEKS:
@@ -407,18 +411,28 @@ def season_page(year, weeks, race, quali, both, names, spread):
                      "penalties": pens[d],
                      **wet_of(race, d, sec),
                      "flagged": sorted(flagged[d], key=lambda f: f["round"])})
-    # the grade: pace and results against the car, half each, both on the same scale
+    # the grade: results against the car only, Saturday and Sunday on the same scale and
+    # added, so a driver is never measured on his teammate; the range from how much his
+    # weekends spread
     res_sd = statistics.pstdev([result[r["id"]] for r in rows if r["id"] in result]) or 1
-    def mixed(pace, d):
-        z = pace / (sec(spread) or 1)
-        return 0.5 * z + 0.5 * (result.get(d, 0.0) / res_sd)
-    comb = {r["id"]: mixed(r["pace"], r["id"]) for r in rows}
+    grid_sd = statistics.pstdev([grid_res[r["id"]] for r in rows if r["id"] in grid_res]) or 1
+    def z(d, shift=0.0):
+        parts = []
+        if d in result:
+            parts.append((result[d] + shift * err[d][0]) / res_sd)
+        if d in grid_res:
+            parts.append((grid_res[d] + shift * err[d][1]) / grid_sd)
+        return statistics.mean(parts) if parts else 0.0
+    sem = lambda v, p: statistics.pstdev([p(a) - b for a, b in v]) / len(v) ** 0.5 if len(v) >= 2 else 0.0
+    err = {r["id"]: (sem(finish.get(r["id"], []), par), sem(grid_obs.get(r["id"], []), qpar)) for r in rows}
+    comb = {r["id"]: z(r["id"]) for r in rows}
     comb_sd = statistics.pstdev(comb.values()) or 1
     for r in rows:
-        g = lambda z: max(1, min(99, round(100 * phi(z / comb_sd))))
+        g = lambda v: max(1, min(99, round(100 * phi(v / comb_sd))))
         r["grade"] = g(comb[r["id"]])
-        r["gradeLow"], r["gradeHigh"] = g(mixed(r["low"], r["id"])), g(mixed(r["high"], r["id"]))
+        r["gradeLow"], r["gradeHigh"] = g(z(r["id"], -Z80)), g(z(r["id"], Z80))
         r["results"] = round(result[r["id"]], 2) if r["id"] in result else None
+        r["grid"] = round(grid_res[r["id"]], 2) if r["id"] in grid_res else None
     rows.sort(key=lambda r: -comb[r["id"]])
     for i, r in enumerate(rows):
         r["rank"] = i + 1

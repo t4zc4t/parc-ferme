@@ -30,7 +30,7 @@
     rat && rat.cars[0] && { tone: 'sand', kick: 'Fastest car', big: team({ id: rat.cars[0].id, name: rat.cars[0].team }),
       line: rat.cars[1] && rat.cars[1].eng != null ? rat.cars[1].eng.toFixed(2) + 's a lap clear of the ' + rat.cars[1].team + ', with the drivers taken out.' : 'With the drivers taken out.' },
     rat && rat.drivers[0] && { tone: 'blood', kick: 'Best against his car', big: link(PF.driverHref(rat.drivers[0].id), rat.drivers[0].name),
-      line: (rat.drivers[0].pace >= 0 ? rat.drivers[0].pace.toFixed(2) + 's a lap quicker' : 'closest') + ' than an average driver would be in the same car.' },
+      line: rat.drivers[0].results != null ? (rat.drivers[0].results >= 0 ? '+' : '') + rat.drivers[0].results.toFixed(1) + ' places a race against what an average driver gets from the same car.' : 'Furthest ahead of what his car should give.' },
     w.climb && { tone: 'ink', kick: 'Biggest climb', big: '+' + w.climb.places, line: [who(w.climb), ' went from P' + w.climb.from + ' to P' + w.climb.to + ' at the ' + w.climb.race + '.'] },
     w.closest && { tone: 'sand', kick: 'Closest finish', big: w.closest.gap.toFixed(3) + 's', line: [who(w.closest), ' finished that far behind ' + w.closest.winner.name + ' at the ' + w.closest.race + '.'] },
     w.leadChanges != null && { tone: 'ink', kick: 'Lead changes', big: String(w.leadChanges),
