@@ -332,7 +332,7 @@ class LapModel(unittest.TestCase):
                     for n in range(2, 50):
                         y = car[c] + truth[d] - 0.05 * n + 0.04 * (n % 20) + rng.gauss(0, 0.2)
                         if d == "b" and rd == 5 and n > 10:
-                            y += 1.5       # damage
+                            continue       # damage the radio reported: those laps never reach the model
                         laps.append((d, c, n, y, "MEDIUM", n % 20, 0))
             weeks.append(((2024, rd), laps))
         m = laptime.Model(weeks).fit()
@@ -441,6 +441,13 @@ class CarScoreTest(unittest.TestCase):
         got, _ = laptime.drivers_exact([[((2026, "a"), 0.0, 100.0), ((2026, "b"), 0.0, 100.0)]], 0.01, 0.04,
                                        {(2026, "c"): 0.2})
         self.assertAlmostEqual(got[(2026, "a")], 0.0)
+
+    def test_collision_takes_laps_out(self):
+        import laptime
+        msgs = [{"lap": 12, "d": None, "text": "TURN 1 INCIDENT INVOLVING CARS 4 (NOR) AND 81 (PIA) NOTED - CAUSING A COLLISION"},
+                {"lap": 20, "d": None, "text": "10 SECOND TIME PENALTY FOR CAR 16 (LEC) - TRACK LIMITS"}]
+        got = laptime.damaged(msgs, {"4": "norris", "81": "piastri", "16": "leclerc"})
+        self.assertEqual(got, {"norris": 12, "piastri": 12})   # a penalty takes nothing out
 
     def test_lapped(self):
         import laptime

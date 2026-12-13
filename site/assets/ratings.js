@@ -129,21 +129,19 @@
   }
 
   function drivers(page) {
-    head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num', 'pace and results against the car, half each'],
-      ['Per lap', 'num', 'seconds a lap quicker than an average driver in the same car'],
-      ['Results', 'num', 'places a race ahead of what an average driver gets from that car'], ['One lap', 'num opt'], ['Race', 'num opt'],
-      ['Starts', 'num opt', 'places gained on the opening lap'], ['Places gained', 'num opt', 'finish against their own pace'],
+    head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num', 'race and qualifying results against the car, never against the teammate'],
+      ['Race', 'num', 'places a race ahead of what an average driver gets from that car, other teams only'],
+      ['Qualifying', 'num', 'grid places ahead of what an average driver gets from that car, other teams only'],
+      ['Starts', 'num opt', 'places gained on the opening lap'],
       ['Wet', 'num opt', 'seconds a lap quicker in the wet than their dry pace'], ['Penalties', 'num opt']]);
     $('drivers').replaceChildren(...page.drivers.map(d => el('tr', d.beat >= 3 && d.grade >= 55 ? { class: 'rt-beat' } : null,
       td(d.rank, 'num mono'),
       td([who(d), el('span', { class: 'rt-sub' }, d.team)]),
       td(d.carRank ? nth(d.carRank) : '–', 'num mono'),
       td([el('b', { class: 'rt-grade' }, d.grade), d.gradeLow !== d.gradeHigh ? el('span', { class: 'rt-range mono' }, d.gradeLow + '–' + d.gradeHigh) : null], 'num'),
-      td([signed(d.pace, 3) + 's', el('span', { class: 'rt-range mono' }, signed(d.low, 2) + ' to ' + signed(d.high, 2))], 'num mono rt-hot'),
-      td(d.results == null ? '–' : signed(d.results, 1), 'num mono'),
-      td(d.quali == null ? '–' : signed(d.quali, 3), 'num mono opt'), td(signed(d.race, 3), 'num mono opt'),
+      td(d.results == null ? '–' : signed(d.results, 1), 'num mono rt-hot'),
+      td(d.grid == null ? '–' : signed(d.grid, 1), 'num mono'),
       td(d.start == null ? '–' : signed(d.start, 1), 'num mono opt'),
-      td(d.over == null ? '–' : signed(d.over, 1), 'num mono opt'),
       d.wet == null ? td('–', 'num mono opt dim') : el('td', { class: 'num mono opt', title: signed(d.wetLow, 2) + ' to ' + signed(d.wetHigh, 2) + 's, from ' + d.wetRaces + ' wet races' }, signed(d.wet, 2) + 's'),
       td(d.penalties, 'num mono opt'))));
 
@@ -151,7 +149,7 @@
     $('beaters').replaceChildren(...beat.map(d => el('div', { class: 'beater' },
       el('span', { class: 'beater-tag' }, 'Beat the car'),
       el('p', { class: 'beater-name' }, who(d)),
-      el('p', { class: 'beater-note' }, nth(d.rank) + ' best driver in the ' + nth(d.carRank) + ' fastest car, the ' + d.team + '.'))));
+      el('p', { class: 'beater-note' }, (d.rank === 1 ? 'Best' : nth(d.rank) + ' best') + ' driver in the ' + nth(d.carRank) + ' fastest car, the ' + d.team + '.'))));
   }
 
   function flags(page) {

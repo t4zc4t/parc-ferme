@@ -213,10 +213,10 @@
     $('cod').replaceChildren(...[
       el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(me.grade)),
         el('span', null, 'grade' + (me.gradeLow !== me.gradeHigh ? ', ' + me.gradeLow + ' to ' + me.gradeHigh + ' likely' : '') + ', ' + nth(me.rank) + ' of ' + season.drivers.length + ' in ' + year)),
-      el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, sign(me.pace, 3) + 's'),
-        el('span', null, 'a lap against an average driver in the ' + nth(me.carRank) + ' fastest car')),
+      me.results != null ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, sign(me.results, 1)),
+        el('span', null, 'places a race against an average driver in the ' + nth(me.carRank) + ' fastest car')) : null,
       flagged.length ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(flagged.length)),
-        el('span', null, (flagged.length === 1 ? 'weekend' : 'weekends') + ' counted for less: ' +
+        el('span', null, (flagged.length === 1 ? 'weekend' : 'weekends') + ' partly left out: ' +
           flagged.map(f => f.race.replace(' Grand Prix', '') + ' (' + f.why + ')').join(', '))) : null].filter(Boolean));
     $('cod-panel').hidden = false;
     const car = season.cars.find(c => c.id === me.teamId);
