@@ -68,16 +68,15 @@
   }
 
   // which car order: the season or the late rounds, the driver taken out or left in
-  const view = { late: false, lead: false };
+  const view = { part: '', lead: false };
   let shown;
   document.querySelectorAll('#car-views .seg-btn').forEach(b => b.addEventListener('click', () => {
-    const k = 'late' in b.dataset ? 'late' : 'lead';
-    view[k] = b.dataset[k] === '1';
+    if ('part' in b.dataset) view.part = b.dataset.part; else view.lead = b.dataset.lead === '1';
     b.parentNode.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('on', x === b));
     if (shown) cars(shown);
   }));
   const pick = c => {
-    const k = view.late ? (view.lead ? 'lateLead' : 'late') : (view.lead ? 'lead' : null);
+    const k = view.part ? view.part + (view.lead ? 'Lead' : '') : (view.lead ? 'lead' : null);
     return k ? (c.views || {})[k] : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race };
   };
 
