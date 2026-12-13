@@ -20,7 +20,7 @@ and a scrappy weekend barely counts. A race is fifty-odd laps and the grid is on
 race counts twice as much as the lap.
 
 Next to it the same order with the lead driver left in (the car as it really raced), and
-both again over the last eight rounds only, since cars change a lot through a season.
+both again over each half of the season, since cars change a lot through a year.
 The range comes from refitting on the season's weekends drawn again at random.
 """
 import math
@@ -35,7 +35,6 @@ NU = 4              # heavy tails for the one-lap readings
 SHIFT_MAX = 1.5     # % the track may change between sessions before a weekend is left out
 DRAWS = 300
 RACE_WEIGHT = 2     # the race against the one lap
-RECENT = 8          # rounds in the late season order
 Z_LOW, Z_HIGH = 0.1, 0.9
 
 
@@ -196,7 +195,8 @@ def season(weeks, race, sec, seed=7):
     return out
 
 
-def late(weeks, race):
-    """the same readings, last few rounds only"""
-    keep = set(sorted(set(weeks) | set(race))[-RECENT:])
+def half(weeks, race, which):
+    """the same readings over the first or second half of the season's rounds"""
+    ks = sorted(set(weeks) | set(race))
+    keep = set(ks[:(len(ks) + 1) // 2] if which == 1 else ks[(len(ks) + 1) // 2:])
     return {k: v for k, v in weeks.items() if k in keep}, {k: v for k, v in race.items() if k in keep}

@@ -88,10 +88,20 @@ def quali_rows(weeks):
     return rows
 
 
-def fit_all(weeks):
-    race = laptime.Model([((w["year"], w["rnd"]["round"]), w["laps"]) for w in weeks if w["laps"]])
+def debuts(seasons):
+    """(year, driver) for each driver's first season in F1, from all of history"""
+    first = {}
+    for s in sorted(seasons, key=lambda s: s["year"]):
+        for r in s["rounds"]:
+            for x in r["results"] or []:
+                first.setdefault(x["d"], s["year"])
+    return {(y, d) for d, y in first.items()}
+
+
+def fit_all(weeks, new=()):
+    race = laptime.Model([((w["year"], w["rnd"]["round"]), w["laps"]) for w in weeks if w["laps"]], debuts=new)
     race.fit()
-    quali = laptime.quali_fit(quali_rows(weeks))
+    quali = laptime.quali_fit(quali_rows(weeks), debuts=new)
     return race, quali
 
 
@@ -268,8 +278,10 @@ def season_page(year, weeks, race, quali, both, names, spread):
                     c["profile"][k] = round(sc[k], 3)
         cars.sort(key=lambda c: (c["eng"], c["pace"]))
         # the other orders, each its own gap and place
-        other = {"lead": carscore.order(*views["lead"], sec), "late": carscore.order(*carscore.late(*views["out"]), sec),
-                 "lateLead": carscore.order(*carscore.late(*views["lead"]), sec)}
+        other = {"lead": carscore.order(*views["lead"], sec)}
+        for n, part in ((1, "first"), (2, "second")):
+            other[part] = carscore.order(*carscore.half(*views["out"], n), sec)
+            other[part + "Lead"] = carscore.order(*carscore.half(*views["lead"], n), sec)
         for name, got in other.items():
             have = sorted((c for c in cars if c["id"] in got), key=lambda c: got[c["id"]]["eng"])
             for i, c in enumerate(have):
@@ -418,7 +430,7 @@ def build(seasons, names, out):
             return False
     except FileNotFoundError:
         pass
-    race, quali = fit_all(weeks)
+    race, quali = fit_all(weeks, debuts(seasons))
     both = combine(race, quali)
     spread = statistics.pstdev(v for v, _ in both.values()) or 0.1
     changed, years = False, []

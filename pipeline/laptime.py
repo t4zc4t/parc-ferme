@@ -140,6 +140,9 @@ def race_laps(year, rnd, trackside=None, radio=None):
                 continue
             if d in hurt and n >= hurt[d]:
                 continue
+            # a lap spent letting the leaders by under blue flags says nothing about pace
+            if lapped(d, n, at):
+                continue
             pos, gone = at[n - 1].get(d, (None, None))
             gap = None
             if pos and pos > 1:
@@ -192,11 +195,22 @@ def invert(a):
     return [row[n:] for row in m]
 
 
-def drivers_exact(groups, omega2, spread2):
+def lapped(d, n, at, margin=1500):
+    """d was caught by a car a lap up on its lap n: one crossed the line for the n+1th time
+    between d's last two crossings, or right behind it"""
+    start = at[n - 1].get(d, (None, None))[1]
+    end = at[n].get(d, (None, None))[1]
+    if start is None or end is None:
+        return False
+    return any(start < t <= end + margin for e, (_, t) in at.get(n + 1, {}).items() if e != d)
+
+
+def drivers_exact(groups, omega2, spread2, prior=None):
     """every driver season at once. groups are the readings that share a car on one weekend,
     each a list of (driver season, reading, precision); the car is taken out of each group
     exactly, so only the gaps between teammates speak. Seasons of the same driver are tied
-    by the walk, and every season is held loosely to the field. Returns each level and how
+    by the walk, and every season is held loosely to the field, a debut season to where
+    debuts usually sit (prior: driver season -> that mean). Returns each level and how
     sure it is, the latter from the inverse, so a pair with few links to anyone else shows it."""
     keys = sorted({k for g in groups for k, _, _ in g})
     at = {k: i for i, k in enumerate(keys)}
@@ -214,6 +228,7 @@ def drivers_exact(groups, omega2, spread2):
             a[i][i] += p
     for (y, d), i in at.items():
         a[i][i] += 1 / spread2
+        b[i] += (prior or {}).get((y, d), 0.0) / spread2
         if (y - 1, d) in at:
             j = at[(y - 1, d)]
             a[i][i] += 1 / omega2
@@ -233,8 +248,10 @@ class Model:
     """the race model; data is a list of weekends, each a list of laps from race_laps,
     keyed (year, round)"""
 
-    def __init__(self, weekends, nu_lap=NU_LAP, nu_week=NU_WEEK, start=None):
+    def __init__(self, weekends, nu_lap=NU_LAP, nu_week=NU_WEEK, start=None, debuts=()):
         self.nu_lap, self.nu_week = nu_lap, nu_week
+        # driver seasons that are a debut: they start from where debuts sit, not the field
+        self.debuts, self.mu_debut = set(debuts), 0.0
         self.weeks = []
         for (year, rnd), laps in weekends:
             if len(laps) < 100:
@@ -363,7 +380,8 @@ class Model:
             for (y0, rd, d), (sw, w) in week.items():
                 var = self.sigma2 / w + self.tau2 / self.inc_u[(y0, rd, d)]
                 groups[(y0, rd, team_of[(y0, rd, d)])].append(((y0, d), sw / w, 1 / var))
-            drv, self.drv_var = drivers_exact(list(groups.values()), self.omega2, self.spread2)
+            drv, self.drv_var = drivers_exact(list(groups.values()), self.omega2, self.spread2,
+                                              {k: self.mu_debut for k in self.debuts})
             self.drv.update(drv)
             per = {k: True for k in drv}
             # each car given its drivers, the laps' own weight deciding
@@ -446,7 +464,10 @@ class Model:
                      for (y0, d) in per if (y0 - 1, d) in per]
             if steps:
                 self.omega2 = max(statistics.mean(steps), 1e-5)
-            self.spread2 = max(statistics.mean(self.drv[k] ** 2 + self.drv_var[k] for k in per), 1e-5)
+            new = [k for k in per if k in self.debuts]
+            self.mu_debut = statistics.mean(self.drv[k] for k in new) if new else 0.0
+            self.spread2 = max(statistics.mean((self.drv[k] - (self.mu_debut if k in self.debuts else 0)) ** 2
+                                               + self.drv_var[k] for k in per), 1e-5)
             if it > 5 and max(abs(self.drv[k] - before.get(k, 0)) for k in per) < tol:
                 break
         self.drivers = set(per)
@@ -454,10 +475,12 @@ class Model:
         return self
 
 
-def quali_fit(rows, nu=NU_QUALI, rounds=ROUNDS):
+def quali_fit(rows, nu=NU_QUALI, rounds=ROUNDS, debuts=()):
     """qualifying: rows of (year, round, team, driver, gap); car per weekend plus driver per
-    season with the same walk between seasons, t spread on each reading"""
+    season with the same walk between seasons, t spread on each reading, debut seasons held
+    to where debuts sit"""
     car, drv = defaultdict(float), defaultdict(float)
+    debuts, mu = set(debuts), 0.0
     w = [1.0] * len(rows)
     sigma2, omega2, spread2 = 0.04, 0.01, 0.04
     seasons = {(y, d) for y, rd, c, d, g in rows}
@@ -471,7 +494,7 @@ def quali_fit(rows, nu=NU_QUALI, rounds=ROUNDS):
         groups = defaultdict(list)
         for (y, rd, c, d, g), wi in zip(rows, w):
             groups[(y, rd, c)].append(((y, d), g, wi / sigma2))
-        found, var = drivers_exact(list(groups.values()), omega2, spread2)
+        found, var = drivers_exact(list(groups.values()), omega2, spread2, {k: mu for k in debuts})
         drv.update(found)
         for key, g in groups.items():
             car[key] = sum(p * (m - drv[k]) for k, m, p in g) / sum(p for _, _, p in g)
@@ -489,6 +512,8 @@ def quali_fit(rows, nu=NU_QUALI, rounds=ROUNDS):
         steps = [(drv[(y, d)] - drv[(y - 1, d)]) ** 2 + var[(y, d)] + var[(y - 1, d)] for (y, d) in seasons if (y - 1, d) in seasons]
         if steps:
             omega2 = max(statistics.mean(steps), 1e-4)
-        spread2 = max(statistics.mean(drv[k] ** 2 + var[k] for k in seasons), 1e-4)
+        new = [k for k in seasons if k in debuts]
+        mu = statistics.mean(drv[k] for k in new) if new else 0.0
+        spread2 = max(statistics.mean((drv[k] - (mu if k in debuts else 0)) ** 2 + var[k] for k in seasons), 1e-4)
     return {"car": dict(car), "drv": dict(drv), "var": var, "sigma2": sigma2, "omega2": omega2,
             "spread2": spread2, "w": w}

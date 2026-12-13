@@ -427,11 +427,28 @@ class CarScoreTest(unittest.TestCase):
         got = carscore.order({}, race, lambda v: v)
         self.assertAlmostEqual(got["b"]["eng"] - got["a"]["eng"], 0, delta=0.05)
 
-    def test_late_rounds(self):
+    def test_halves(self):
         import carscore
-        wk, rc = carscore.late({r: None for r in range(1, 11)}, {r: None for r in range(1, 13)})
-        self.assertEqual(sorted(rc), list(range(5, 13)))
-        self.assertEqual(sorted(wk), list(range(5, 11)))
+        wk, rc = carscore.half({r: None for r in range(1, 11)}, {r: None for r in range(1, 24)}, 1)
+        self.assertEqual(sorted(rc), list(range(1, 13)))
+        wk, rc = carscore.half({r: None for r in range(1, 11)}, {r: None for r in range(1, 24)}, 2)
+        self.assertEqual(sorted(rc), list(range(13, 24)))
+        self.assertEqual(wk, {})
+
+    def test_debut_prior(self):
+        import laptime
+        # a debut held to where debuts sit: with no readings at all it lands on that mean
+        got, _ = laptime.drivers_exact([[((2026, "a"), 0.0, 100.0), ((2026, "b"), 0.0, 100.0)]], 0.01, 0.04,
+                                       {(2026, "c"): 0.2})
+        self.assertAlmostEqual(got[(2026, "a")], 0.0)
+
+    def test_lapped(self):
+        import laptime
+        # b crosses for the 3rd time while a is on its 2nd lap: a was being lapped
+        at = {1: {"a": (5, 100000), "b": (1, 90000)}, 2: {"a": (5, 200000), "b": (1, 180000)},
+              3: {"b": (1, 199000)}}
+        self.assertTrue(laptime.lapped("a", 2, at))
+        self.assertFalse(laptime.lapped("b", 2, at))
 
 
 class FastestStopTest(unittest.TestCase):
