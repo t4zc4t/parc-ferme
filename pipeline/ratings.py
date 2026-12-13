@@ -320,6 +320,7 @@ def season_page(year, weeks, race, quali, both, names, spread):
     # drivers
     weeks_of, team_count = defaultdict(int), defaultdict(lambda: defaultdict(int))
     start_gain, over, pens, flagged = defaultdict(list), defaultdict(list), defaultdict(int), defaultdict(list)
+    finish = defaultdict(list)
     for w in ws:
         rd = w["rnd"]["round"]
         res = w["rnd"]["results"]
@@ -371,6 +372,22 @@ def season_page(year, weeks, race, quali, both, names, spread):
                 should = sum(mine[o["d"]] < mine[x["d"]] for o in rivals)
                 did = sum(int(o["text"]) < int(x["text"]) for o in rivals)
                 over[x["d"]].append(should - did)
+                # the result against the car alone: rivals in quicker cars, rivals who finished ahead
+                car = wk["car"][x["c"]]
+                finish[x["d"]].append((sum(wk["car"][o["c"]] < car for o in rivals), did))
+    # what an average driver gets from a car: rivals finishing ahead against rivals in quicker
+    # cars, a straight line over every finish of the season; a driver's results are how many
+    # places a race they beat that line by, so a win in the best car counts as par, not as a ceiling
+    obs = [o for v in finish.values() for o in v]
+    if len(obs) > 10:
+        mx = statistics.mean(a for a, _ in obs)
+        my = statistics.mean(b for _, b in obs)
+        sxx = sum((a - mx) ** 2 for a, _ in obs) or 1
+        slope = sum((a - mx) * (b - my) for a, b in obs) / sxx
+        par = lambda a: my + slope * (a - mx)
+    else:
+        par = lambda a: a
+    result = {d: statistics.mean(par(a) - b for a, b in v) for d, v in finish.items() if len(v) >= 4}
     rows = []
     for (y, d), (v, var) in both.items():
         if y != year or weeks_of[d] < MIN_WEEKS:
@@ -390,7 +407,19 @@ def season_page(year, weeks, race, quali, both, names, spread):
                      "penalties": pens[d],
                      **wet_of(race, d, sec),
                      "flagged": sorted(flagged[d], key=lambda f: f["round"])})
-    rows.sort(key=lambda r: -r["pace"])
+    # the grade: pace and results against the car, half each, both on the same scale
+    res_sd = statistics.pstdev([result[r["id"]] for r in rows if r["id"] in result]) or 1
+    def mixed(pace, d):
+        z = pace / (sec(spread) or 1)
+        return 0.5 * z + 0.5 * (result.get(d, 0.0) / res_sd)
+    comb = {r["id"]: mixed(r["pace"], r["id"]) for r in rows}
+    comb_sd = statistics.pstdev(comb.values()) or 1
+    for r in rows:
+        g = lambda z: max(1, min(99, round(100 * phi(z / comb_sd))))
+        r["grade"] = g(comb[r["id"]])
+        r["gradeLow"], r["gradeHigh"] = g(mixed(r["low"], r["id"])), g(mixed(r["high"], r["id"]))
+        r["results"] = round(result[r["id"]], 2) if r["id"] in result else None
+    rows.sort(key=lambda r: -comb[r["id"]])
     for i, r in enumerate(rows):
         r["rank"] = i + 1
         if r["carRank"]:
