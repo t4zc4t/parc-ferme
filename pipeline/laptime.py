@@ -414,7 +414,10 @@ class Model:
                 off = sw - w * (self.drv[(y0, d)] + cars[(y0, rd)][team_of[key]])
                 self.inc[key] = (off / self.sigma2) / prec
                 self.inc_var[key] = 1 / prec
-                self.inc_u[key] = t_weight(self.inc[key], self.tau2, self.nu_week)
+                # only a slow weekend can be an incident (damage, a failure, a spin); a quick one
+                # is counted in full, since with two cars the faster can't be told from the
+                # teammate having a bad day, and bad days are what actually happen
+                self.inc_u[key] = t_weight(self.inc[key], self.tau2, self.nu_week) if self.inc[key] > 0 else 1.0
             # wet skill: each wet weekend is one reading (its wet laps against the same car on the
             # same laps), with the lap scatter and the weekend swing as its spread; pulled to zero
             # by how far apart drivers really are in the wet, itself read from the data
