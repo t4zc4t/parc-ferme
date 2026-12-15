@@ -493,6 +493,69 @@ class Model:
         self.rounds = it + 1
         return self
 
+    def wear_readings(self):
+        """each driver's weekend as one reading of how fast his pace fades over a dry stint: the
+        laps the model can't explain, against the tyre's age within each stint. The car's own
+        fade is already taken out that weekend, so what's left is the driver against his
+        teammate. Returns (year, round, driver) -> (slope, its variance from the lap scatter, car)"""
+        out = {}
+        for wk in self.weeks:
+            y0, rd = wk["key"]
+            stints = defaultdict(list)
+            for x, a, w in zip(wk["laps"], wk["fx"], wk["w"]):
+                if x[4] not in WET:
+                    r = x[3] - a - self.traffic[x[6]] - self.drv[(y0, x[0])] - self.inc[(y0, rd, x[0])]
+                    # tyre age and lap number climb together within a stint, so this pairs them up
+                    stints[(x[0], x[4], x[2] - x[5])].append((x[5], r, w, x[1]))
+            sums = defaultdict(lambda: [0.0, 0.0, None])
+            for (d, _, _), v in stints.items():
+                if len(v) < 5:
+                    continue
+                sw = sum(w for _, _, w, _ in v)
+                ma, mr = sum(w * a for a, _, w, _ in v) / sw, sum(w * r for _, r, w, _ in v) / sw
+                s = sums[d]
+                s[0] += sum(w * (a - ma) * (r - mr) for a, r, w, _ in v)
+                s[1] += sum(w * (a - ma) ** 2 for a, _, w, _ in v)
+                s[2] = v[0][3]
+            for d, (sxy, sxx, c) in sums.items():
+                if sxx >= 50:
+                    out[(y0, rd, d)] = (sxy / sxx, self.sigma2 / sxx, c)
+        return out
+
+    def wear_skill(self, use=lambda key: True, rounds=40):
+        """each driver's fade against his teammates over every season, like the wet number: one
+        reading a weekend, its spread the lap scatter plus how much a weekend's fade swings on its
+        own, pulled to zero by how far apart drivers really are, read from the data. Read per
+        season, the pull took every driver to zero, a season is too few races to tell drivers
+        apart. use picks the weekends, for checks on half the races"""
+        reads = {k: v for k, v in self.wear_readings().items() if use(k[:2])}
+        by = defaultdict(list)
+        for (y0, rd, d), (m, v, c) in reads.items():
+            by[(y0, rd, c)].append((d, m, v))
+        pairs = [sorted(g) for g in by.values() if len(g) == 2]
+        # a weekend's own swing: how much the gap between the same two teammates moves from one
+        # weekend to the next beyond the lap scatter (their real difference stays put, so it drops out)
+        same = defaultdict(list)
+        for (y0, rd, c), g in by.items():
+            if len(g) == 2:
+                a, b = sorted(g)
+                same[(y0, c, a[0], b[0])].append((a[1] - b[1], a[2] + b[2]))
+        moves = [(statistics.variance([g for g, _ in v]) - statistics.mean(n for _, n in v)) / 2
+                 for v in same.values() if len(v) >= 3]
+        swing = max(statistics.mean(moves), 1e-7) if moves else 1e-5
+        groups = [[((0, d), m, 1 / (v + swing)) for d, m, v in g] for g in pairs]
+        # started wide so the pull can only tighten from the data
+        spread2 = statistics.pvariance([m for g in pairs for _, m, _ in g]) if pairs else 1e-5
+        level, var = {}, {}
+        for _ in range(rounds if groups else 0):
+            level, var = drivers_exact(groups, 1.0, spread2)
+            spread2 = max(statistics.mean(level[k] ** 2 + var[k] for k in level), 1e-8)
+        n = defaultdict(int)
+        for g in groups:
+            for k, _, _ in g:
+                n[k[1]] += 1
+        return {k[1]: v for k, v in level.items()}, {k[1]: v for k, v in var.items()}, n
+
 
 def quali_fit(rows, nu=NU_QUALI, rounds=ROUNDS, debuts=()):
     """qualifying: rows of (year, round, team, driver, gap); car per weekend plus driver per
