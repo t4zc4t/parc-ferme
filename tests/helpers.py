@@ -13,7 +13,7 @@ SOURCE = Path(os.environ.get("PF_TEST_STORE", HERE.parent / "store"))
 
 def scratch_store():
     """a throwaway copy of the store, pointed at by PF_STORE"""
-    if not (SOURCE / "current").exists():
+    if not (SOURCE / "archive").exists():
         raise unittest_skip(f"no data branch at {SOURCE}")
     tmp = Path(tempfile.mkdtemp(prefix="pf-store-"))
     shutil.copytree(SOURCE, tmp, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
