@@ -21,7 +21,9 @@ race counts twice as much as the lap.
 
 Next to it the same order with the lead driver left in (the car as it really raced), and
 both again over each half of the season, since cars change a lot through a year.
-The range comes from refitting on the season's weekends drawn again at random.
+The range, of the gap and of the place, comes from refitting on the season's weekends drawn
+again at random. Reliability never goes into the order: it's a second number, the race as a
+whole (delivery), where a car that keeps breaking loses to a slower one that finishes.
 """
 import math
 import random
@@ -177,7 +179,7 @@ def season(weeks, race, sec, seed=7):
     # the range: the season's weekends drawn again, the gap to the same leader each time
     rnd = random.Random(seed)
     keys = sorted(set(weeks) | set(race))
-    draws = defaultdict(list)
+    draws, places = defaultdict(list), defaultdict(list)
     for _ in range(DRAWS):
         pick = [rnd.choice(keys) for _ in keys]
         wk = {(i, k): weeks[k] for i, k in enumerate(pick) if k in weeks}
@@ -187,11 +189,51 @@ def season(weeks, race, sec, seed=7):
             continue
         for c, v in got.items():
             draws[c].append(sec(v[0] - got[best][0]))
+        # where each car would place in this draw, for a range of places
+        for i, c in enumerate(sorted((c for c in got if c in out), key=lambda c: got[c][0])):
+            places[c].append(i + 1)
     for c, v in draws.items():
         if c in out and len(v) >= DRAWS // 2:
             v.sort()
             out[c]["low"] = v[int(Z_LOW * len(v))]
             out[c]["high"] = v[int(Z_HIGH * len(v)) - 1]
+            p = sorted(places[c])
+            out[c]["placeLow"], out[c]["placeHigh"] = p[int(Z_LOW * len(p))], p[int(Z_HIGH * len(p)) - 1]
+    return out
+
+
+def finish_chance(failures, distance):
+    """the chance of a race distance with no technical failure, from failures per race distance
+    run; half a failure is added so a car that never broke isn't called certain to finish"""
+    if distance <= 0:
+        return None
+    return math.exp(-(failures + 0.5) / distance)
+
+
+def delivery(race, finish):
+    """the race as a whole against every other car: a car that finishes beats one that doesn't,
+    two that finish are settled by how often the first was quicker on the same weekends, two
+    that don't count as half. 100 beats everyone every time, 50 is the middle of the field.
+    race: round -> {driver: (car, %)} with the driver taken out; finish: car -> chance."""
+    by = defaultdict(dict)
+    for k, c, y in race_rows(race):
+        by[c][k] = y
+    out = {}
+    for a in by:
+        if finish.get(a) is None:
+            continue
+        vs = []
+        for b in by:
+            if b == a or finish.get(b) is None:
+                continue
+            both = set(by[a]) & set(by[b])
+            if len(both) < 3:
+                continue
+            quick = sum((by[a][k] < by[b][k]) + 0.5 * (by[a][k] == by[b][k]) for k in both) / len(both)
+            pa, pb = finish[a], finish[b]
+            vs.append(pa * pb * quick + pa * (1 - pb) + 0.5 * (1 - pa) * (1 - pb))
+        if vs:
+            out[a] = 100 * statistics.mean(vs)
     return out
 
 

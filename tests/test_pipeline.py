@@ -5,6 +5,7 @@ import importlib
 import json
 import math
 import re
+import statistics
 import unittest
 from datetime import datetime, timezone
 
@@ -24,7 +25,8 @@ import sitegen  # noqa: E402
 import standings  # noqa: E402
 import trivia  # noqa: E402
 
-YEAR = max(int(p.stem) for p in (store.ROOT / "current").glob("*.json"))
+# the season in progress, or the last one once it's archived over the winter
+YEAR = max(int(p.stem) for p in list((store.ROOT / "current").glob("*.json")) or list((store.ROOT / "archive").glob("*.json")))
 
 
 def fake_openf1(results, sessions, drivers=(), grid=()):
@@ -456,6 +458,94 @@ class CarScoreTest(unittest.TestCase):
               3: {"b": (1, 199000)}}
         self.assertTrue(laptime.lapped("a", 2, at))
         self.assertFalse(laptime.lapped("b", 2, at))
+
+
+class CheckTest(unittest.TestCase):
+    """the checks a fair ranking has to pass: names change nothing, equal cars come out level,
+    known abilities come back out, reliability stays out of the pace order"""
+    def season(self, skill, car, rounds=20, seed=1, missing=()):
+        """made-up results: a driver beats the cars by his skill plus noise; returns the
+        (round, rivals in quicker cars, rivals ahead) lists for races and the grid"""
+        import random
+        rnd = random.Random(seed)
+        fin, grd = {}, {}
+        for k in range(rounds):
+            for src in (fin, grd):
+                here = [d for d in skill if (d, k) not in missing]
+                pace = {d: car[d] - skill[d] + rnd.gauss(0, 0.6) for d in here}
+                for d in here:
+                    rivals = [o for o in here if o[0] != d[0]]
+                    src.setdefault(d, []).append((k, sum(car[o] < car[d] for o in rivals), sum(pace[o] < pace[d] for o in rivals)))
+        return fin, grd
+
+    def setUp(self):
+        # ten teams of two, drivers named team letter + seat; car 0 is quickest
+        self.car = {f"{t}{i}": 0.3 * n for n, t in enumerate("abcdefghij") for i in (1, 2)}
+        self.skill = {d: (n * 37 % 20) / 20 - 0.5 for n, d in enumerate(sorted(self.car))}
+
+    def test_names_change_nothing(self):
+        import ratings
+        fin, grd = self.season(self.skill, self.car)
+        got = ratings.grades(fin, grd, set(fin), draws=40)
+        swap = {d: d[0] + ("2" if d[1] == "1" else "1") for d in fin}
+        again = ratings.grades({swap[d]: v for d, v in fin.items()}, {swap[d]: v for d, v in grd.items()}, {swap[d] for d in fin}, draws=40)
+        for d in fin:
+            self.assertEqual(got[d]["grade"], again[swap[d]]["grade"], d)
+            self.assertEqual(got[d]["results"], again[swap[d]]["results"], d)
+
+    def test_known_skill_comes_back(self):
+        import ratings
+        skill = {d: (n % 7) * 0.15 for n, d in enumerate(sorted(self.car))}
+        fin, grd = self.season(skill, self.car, rounds=23, seed=4)
+        got = ratings.grades(fin, grd, set(fin), draws=40)
+        order = sorted(fin, key=lambda d: -got[d]["z"])
+        truth = sorted(fin, key=lambda d: -skill[d])
+        rank = {d: i for i, d in enumerate(order)}
+        tr = {d: i for i, d in enumerate(truth)}
+        n = len(fin)
+        rho = 1 - 6 * sum((rank[d] - tr[d]) ** 2 for d in fin) / (n * (n * n - 1))
+        self.assertGreater(rho, 0.8)
+
+    def test_few_races_wider(self):
+        import ratings
+        gone = {("f1", k) for k in range(16)}     # a mid-field driver who ran four races
+        fin, grd = self.season(self.skill, self.car, missing=gone, seed=9)
+        got = ratings.grades(fin, grd, set(fin), draws=120)
+        span = lambda d: got[d]["placeHigh"] - got[d]["placeLow"]
+        self.assertGreater(span("f1"), statistics.median(span(d) for d in fin))
+
+    def test_equal_cars_level(self):
+        import random
+        import carscore
+        rnd = random.Random(2)
+        race = {}
+        for wk in range(20):
+            swing = rnd.gauss(0, 1)
+            race[wk] = {"a1": ("a", swing + rnd.gauss(0, 0.05)), "b1": ("b", swing + rnd.gauss(0, 0.05)),
+                        "c1": ("c", swing + 0.4 + rnd.gauss(0, 0.05))}
+        got = carscore.season({}, race, lambda v: v)
+        self.assertLess(abs(got["a"]["eng"] - got["b"]["eng"]), 0.05)
+        self.assertEqual((got["c"]["placeLow"], got["c"]["placeHigh"]), (3, 3))
+        self.assertEqual(min(got["a"]["placeLow"], got["b"]["placeLow"]), 1)
+
+    def test_reliability_stays_out_of_pace(self):
+        import carscore
+        race = {wk: {"a1": ("a", 0.0), "b1": ("b", 0.2), "c1": ("c", 0.6)} for wk in range(10)}
+        chance = {"a": carscore.finish_chance(14, 20), "b": carscore.finish_chance(0, 20), "c": carscore.finish_chance(0, 20)}
+        pace = carscore.order({}, race, lambda v: v)
+        self.assertLess(pace["a"]["eng"], pace["b"]["eng"])
+        got = carscore.delivery(race, chance)
+        self.assertGreater(got["b"], got["a"])     # a quick car that keeps breaking loses the race
+        self.assertGreater(got["a"], got["c"])
+        self.assertLess(carscore.finish_chance(0, 20), 1)
+
+    def test_own_crash_counts(self):
+        import ratings
+        msgs = [{"lap": 1, "text": "TURN 8 INCIDENT INVOLVING CARS 10 (GAS) AND 31 (OCO) NOTED - CAUSING A COLLISION"},
+                {"lap": 8, "text": "FIA STEWARDS: 10 SECOND TIME PENALTY FOR CAR 31 (OCO) - CAUSING A COLLISION"}]
+        self.assertTrue(ratings.caused(msgs, {"no": "31"}, 0))
+        self.assertFalse(ratings.caused(msgs, {"no": "10"}, 0))      # hit, not at fault
+        self.assertFalse(ratings.caused(msgs, {"no": "31"}, 30))     # stopped later for another reason
 
 
 class FastestStopTest(unittest.TestCase):

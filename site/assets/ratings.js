@@ -77,8 +77,10 @@
   }));
   const pick = c => {
     const k = view.part ? view.part + (view.lead ? 'Lead' : '') : (view.lead ? 'lead' : null);
-    return k ? (c.views || {})[k] : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race };
+    return k ? (c.views || {})[k] : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race, from: c.placeLow, to: c.placeHigh };
   };
+  // where it could place: shown only when that isn't certain
+  const places = (rank, from, to) => [String(rank), from != null && from !== to ? el('span', { class: 'rt-range mono' }, from + '–' + to) : null];
 
   function cars(page) {
     shown = page;
@@ -86,19 +88,24 @@
     const trap = c => c.kmh != null ? c.kmh.toFixed(1) + ' km/h' : c.trap == null ? '–' : Math.abs(c.trap) < 0.05 ? 'level' : signed(c.trap, 1);
     const wear = v => v == null ? '–' : signed(v, 2) + 's';
     const eng = page.cars.some(c => c.eng != null);
+    const deliv = page.cars.some(c => c.delivery != null);
     const views = page.cars.some(c => c.views);
     $('car-views').hidden = !views;
     const list = eng && views ? page.cars.filter(pick).sort((a, b) => pick(a).rank - pick(b).rank) : page.cars;
     head('cars-head', [['#', 'num'], ['Car'], ...(eng ? [[view.lead ? 'With driver' : 'Car only', 'num', view.lead ? 'a lap behind the best car, lead driver in' : 'a lap behind the best car with the driver taken out']] : []),
       ['Qualifying', 'num' + (eng ? ' opt' : '')], ['Race pace', 'num' + (eng ? ' opt' : '')],
-      ...(traps ? [['Top speed', 'num opt']] : []), ['Tyre wear', 'num opt', 'seconds lost over 10 laps of tyre age, against the average car'], ['Through the season', 'opt']]);
-    $('cars').replaceChildren(...list.map(c => { const v = eng && views ? pick(c) : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race }; return el('tr', v.rank === 1 ? { class: 'rt-first' } : null,
-      td(v.rank, 'num mono'),
+      ...(traps ? [['Top speed', 'num opt']] : []), ['Tyre wear', 'num opt', 'seconds lost over 10 laps of tyre age, against the average car'],
+      ...(deliv ? [['Finish', 'num opt', 'chance of a race distance with no technical failure'], ['Delivery', 'num opt', 'the race as a whole, reliability in: 50 is the middle of the field']] : []),
+      ['Through the season', 'opt']]);
+    $('cars').replaceChildren(...list.map(c => { const v = eng && views ? pick(c) : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race, from: c.placeLow, to: c.placeHigh }; return el('tr', v.rank === 1 ? { class: 'rt-first' } : null,
+      td(places(v.rank, v.from, v.to), 'num mono'),
       td([team(c.id, c.team), el('span', { class: 'rt-sub' }, c.drivers.join(', '))]),
       ...(eng ? [td([gap(v.eng), v.low != null && v.eng > 0 ? el('span', { class: 'rt-range mono' }, Math.max(0, v.low).toFixed(2) + ' to ' + v.high.toFixed(2)) : null], 'num mono rt-hot')] : []),
       td(gap(v.quali), 'num mono' + (eng ? ' opt' : ' rt-hot')), td(gap(v.race), 'num mono' + (eng ? ' opt' : '')),
       ...(traps ? [td(trap(c), 'num mono opt')] : []),
-      td(wear(c.wear), 'num mono opt'), td(line(c.weeks), 'opt')); }));
+      td(wear(c.wear), 'num mono opt'),
+      ...(deliv ? [td(c.finish == null ? '–' : c.finish + '%', 'num mono opt'), td(c.delivery == null ? '–' : String(c.delivery), 'num mono opt')] : []),
+      td(line(c.weeks), 'opt')); }));
   }
 
   // time through each kind of corner and the straights, the way the TV shows it
@@ -132,10 +139,10 @@
     head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num', 'race and qualifying results against the car, never against the teammate'],
       ['Race', 'num', 'places a race ahead of what an average driver gets from that car, other teams only'],
       ['Qualifying', 'num', 'grid places ahead of what an average driver gets from that car, other teams only'],
-      ['Starts', 'num opt', 'places gained on the opening lap'],
+      ['Starts', 'num opt', 'places gained on the opening lap, against the usual for that grid slot'],
       ['Wet', 'num opt', 'seconds a lap quicker in the wet than their dry pace'], ['Penalties', 'num opt']]);
     $('drivers').replaceChildren(...page.drivers.map(d => el('tr', d.beat >= 3 && d.grade >= 55 ? { class: 'rt-beat' } : null,
-      td(d.rank, 'num mono'),
+      td(places(d.rank, d.placeLow, d.placeHigh), 'num mono'),
       td([who(d), el('span', { class: 'rt-sub' }, d.team)]),
       td(d.carRank ? nth(d.carRank) : '–', 'num mono'),
       td([el('b', { class: 'rt-grade' }, d.grade), d.gradeLow !== d.gradeHigh ? el('span', { class: 'rt-range mono' }, d.gradeLow + '–' + d.gradeHigh) : null], 'num'),
