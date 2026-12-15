@@ -148,6 +148,23 @@ def wet_of(race, d, sec):
             "wetRaces": n}
 
 
+TYRE_WEEKS = 6        # weekends against a teammate before a driver's tyre number is shown
+
+
+def tyres_of(race, d, sec):
+    """how much of his pace a driver keeps over 10 laps on the same tyres, against whoever
+    drove the same car, over every season: positive is gentler on the tyres. Never part of
+    the grade, the grade only reads results"""
+    if not hasattr(race, "tyres"):
+        race.tyres = race.wear_skill()
+    level, var, n = race.tyres
+    if n.get(d, 0) < TYRE_WEEKS:
+        return {}
+    v, sd = 10 * level[d], 10 * var[d] ** 0.5
+    return {"tyres": round(-sec(v), 3), "tyresLow": round(-sec(v + Z80 * sd), 3), "tyresHigh": round(-sec(v - Z80 * sd), 3),
+            "tyreRaces": n[d]}
+
+
 def caused(control, x, last):
     """race control named the car in a collision within two laps of where it stopped, and the
     stewards then penalised it for causing one"""
@@ -517,6 +534,7 @@ def season_page(year, weeks, race, quali, both, names, spread):
                      "over": round(statistics.mean(over[d]), 2) if len(over[d]) >= 4 else None,
                      "penalties": pens[d],
                      **wet_of(race, d, sec),
+                     **tyres_of(race, d, sec),
                      "flagged": sorted(flagged[d], key=lambda f: f["round"])})
     # the grade: results against the car only, never against the teammate (grades())
     got = grades(finish, grid_obs, {r["id"] for r in rows})

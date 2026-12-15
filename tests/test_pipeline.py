@@ -342,6 +342,27 @@ class LapModel(unittest.TestCase):
         for d, v in truth.items():
             self.assertAlmostEqual(m.drv[(2024, d)], v - mean, delta=0.05)
 
+    def test_tyre_fade_against_the_teammate(self):
+        """one driver's tyres fade faster than his teammates': it shows on him, not the car"""
+        import random
+        import laptime
+        rng = random.Random(5)
+        fade = {"a": 0.03, "b": 0.0, "c": 0.0, "d": 0.0}
+        weeks = []
+        for rd in range(1, 13):
+            seats = {"x": ("a", "b"), "y": ("c", "d")} if rd % 3 else {"x": ("a", "c"), "y": ("b", "d")}
+            laps = []
+            for c, ds in seats.items():
+                for d in ds:
+                    for n in range(2, 50):
+                        age = n % 20
+                        y = (0.3 if c == "y" else 0) - 0.05 * n + (0.04 + fade[d]) * age + rng.gauss(0, 0.2)
+                        laps.append((d, c, n, y, "MEDIUM", age, 0))
+            weeks.append(((2024, rd), laps))
+        level, var, n = laptime.Model(weeks).fit().wear_skill()
+        self.assertGreater(level["a"], max(level[d] for d in "bcd") + 0.01)
+        self.assertEqual(n["a"], 12)
+
 
 class GridTest(unittest.TestCase):
     def test_next_grid_has_every_seat(self):
