@@ -35,7 +35,7 @@ import sections
 
 NU = 4              # heavy tails for the one-lap readings
 SHIFT_MAX = 1.5     # % the track may change between sessions before a weekend is left out
-DRAWS = 300
+DRAWS = 1000
 RACE_WEIGHT = 2     # the race against the one lap
 Z_LOW, Z_HIGH = 0.1, 0.9
 
@@ -108,13 +108,48 @@ def two_way(rows, rounds=40):
     return car
 
 
-def lead(rows):
-    """the quicker of a team's cars each weekend"""
-    best = {}
-    for k, c, y in rows:
-        if (k, c) not in best or y < best[(k, c)]:
-            best[(k, c)] = y
-    return [(k, c, y) for (k, c), y in best.items()]
+def lead(rows, cut=2.5):
+    """one reading a team a weekend, of its quicker car. Taking the quicker of two readings
+    every weekend would favour a team whose two readings scatter more, since the quicker one is
+    then quicker by luck. So which car is quicker, and by how much, is read over the whole set:
+    each driver's usual gap to the team's weekend level. A weekend's two readings are moved to
+    the quicker car by that usual gap and averaged, unless they're further apart than the team's
+    scatter allows, when the quicker one stands, since a slip makes a lap slower, never quicker.
+    rows: (weekend, car, y, driver)"""
+    by = defaultdict(lambda: defaultdict(dict))
+    for k, c, y, d in rows:
+        if d not in by[c][k] or y < by[c][k][d]:
+            by[c][k][d] = y
+    out = []
+    for c, wk in by.items():
+        drivers = {d for v in wk.values() for d in v}
+        dev = dict.fromkeys(drivers, 0.0)
+        for _ in range(10):
+            m = {k: statistics.mean(y - dev[d] for d, y in v.items()) for k, v in wk.items()}
+            for d in drivers:
+                got = [v[d] - m[k] for k, v in wk.items() if d in v]
+                dev[d] = statistics.median(got)
+        gaps = [abs((v[a] - dev[a]) - (v[b] - dev[b])) for v in wk.values() if len(v) == 2 for a, b in [tuple(v)]]
+        scale = 1.4826 * statistics.median(gaps) / 2 ** 0.5 if len(gaps) >= 4 else None
+        # a usual gap that the scatter alone could make is pulled toward none, so luck over a
+        # season doesn't pick the quicker car either
+        seen = {d: sum(d in v for v in wk.values()) for d in drivers}
+        if scale:
+            for d in drivers:
+                noise = math.pi * scale ** 2 / (4 * seen[d])
+                dev[d] *= dev[d] ** 2 / (dev[d] ** 2 + noise) if dev[d] else 0.0
+        # a stand-in for a few weekends can't mark the quicker car
+        steady = [d for d in drivers if seen[d] >= 5] or list(drivers)
+        top = min(dev[d] for d in steady)
+        for k, v in wk.items():
+            z = sorted(y - dev[d] + top for d, y in v.items())
+            if len(z) == 1:
+                out.append((k, c, z[0]))
+            elif scale and z[-1] - z[0] > cut * scale * 2 ** 0.5:
+                out.append((k, c, z[0]))
+            else:
+                out.append((k, c, statistics.mean(z)))
+    return out
 
 
 def rows_of(weeks, kind=None):
@@ -126,15 +161,15 @@ def rows_of(weeks, kind=None):
         ref = statistics.median(tot.values())
         for d, p in reads.items():
             if kind is None:
-                out.append((k, team[d], 100 * math.log(tot[d] / ref)))
+                out.append((k, team[d], 100 * math.log(tot[d] / ref), d))
             elif kind in p:
-                out.append((k, team[d], 100 * p[kind] / ref))
+                out.append((k, team[d], 100 * p[kind] / ref, d))
     return lead(out)
 
 
 def race_rows(race):
     """race: round -> {driver: (car, % of the race's typical lap)}"""
-    return lead([(k, c, y) for k, got in race.items() for c, y in got.values()])
+    return lead([(k, c, y, d) for k, got in race.items() for d, (c, y) in got.items()])
 
 
 def joint(weeks, race, rounds=40):

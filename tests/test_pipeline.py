@@ -463,19 +463,23 @@ class CarScoreTest(unittest.TestCase):
 class CheckTest(unittest.TestCase):
     """the checks a fair ranking has to pass: names change nothing, equal cars come out level,
     known abilities come back out, reliability stays out of the pace order"""
-    def season(self, skill, car, rounds=20, seed=1, missing=()):
-        """made-up results: a driver beats the cars by his skill plus noise; returns the
-        (round, rivals in quicker cars, rivals ahead) lists for races and the grid"""
+    def season(self, skill, car, rounds=20, seed=1, missing=(), race_skill=None):
+        """made-up results: a driver beats the cars by his skill plus noise, and the race runs
+        partly from the grid; returns (round, rivals in quicker cars, rivals ahead, rivals who
+        started ahead) for races and (round, rivals in quicker cars, rivals ahead) for the grid"""
         import random
         rnd = random.Random(seed)
+        race_skill = race_skill or skill
         fin, grd = {}, {}
         for k in range(rounds):
-            for src in (fin, grd):
-                here = [d for d in skill if (d, k) not in missing]
-                pace = {d: car[d] - skill[d] + rnd.gauss(0, 0.6) for d in here}
-                for d in here:
-                    rivals = [o for o in here if o[0] != d[0]]
-                    src.setdefault(d, []).append((k, sum(car[o] < car[d] for o in rivals), sum(pace[o] < pace[d] for o in rivals)))
+            here = [d for d in skill if (d, k) not in missing]
+            q = {d: car[d] - skill[d] + rnd.gauss(0, 0.6) for d in here}
+            r = {d: 0.5 * q[d] + 0.5 * (car[d] - race_skill[d]) + rnd.gauss(0, 0.4) for d in here}
+            for d in here:
+                rivals = [o for o in here if o[0] != d[0]]
+                quick = sum(car[o] < car[d] for o in rivals)
+                grd.setdefault(d, []).append((k, quick, sum(q[o] < q[d] for o in rivals)))
+                fin.setdefault(d, []).append((k, quick, sum(r[o] < r[d] for o in rivals), sum(q[o] < q[d] for o in rivals)))
         return fin, grd
 
     def setUp(self):
@@ -527,6 +531,45 @@ class CheckTest(unittest.TestCase):
         self.assertLess(abs(got["a"]["eng"] - got["b"]["eng"]), 0.05)
         self.assertEqual((got["c"]["placeLow"], got["c"]["placeHigh"]), (3, 3))
         self.assertEqual(min(got["a"]["placeLow"], got["b"]["placeLow"]), 1)
+
+    def test_scatter_gives_no_edge(self):
+        import random
+        import carscore
+        # two equal cars, one team's two readings scatter far more: picking the quicker reading
+        # every weekend would hand that team a few tenths
+        edge = []
+        for seed in range(8):
+            rnd = random.Random(seed)
+            race = {}
+            for wk in range(23):
+                swing = rnd.gauss(0, 1)
+                race[wk] = {"a1": ("a", swing + rnd.gauss(0, 0.05)), "a2": ("a", swing + rnd.gauss(0, 0.05)),
+                            "b1": ("b", swing + rnd.gauss(0, 0.4)), "b2": ("b", swing + rnd.gauss(0, 0.4)),
+                            "c1": ("c", swing + 1.0 + rnd.gauss(0, 0.05)), "c2": ("c", swing + 1.0 + rnd.gauss(0, 0.05))}
+            got = carscore.order({}, race, lambda v: v)
+            edge.append(got["a"]["eng"] - got["b"]["eng"])
+        self.assertLess(abs(statistics.mean(edge)), 0.06)     # the quicker reading alone gives about 0.17
+
+    def test_second_car_still_counts(self):
+        import random
+        import carscore
+        # a team whose second car is always 0.5 down is judged on its quicker car
+        rnd = random.Random(6)
+        race = {wk: {"a1": ("a", rnd.gauss(0, 0.05)), "a2": ("a", 0.5 + rnd.gauss(0, 0.05)),
+                     "b1": ("b", 0.2 + rnd.gauss(0, 0.05)), "b2": ("b", 0.2 + rnd.gauss(0, 0.05))} for wk in range(20)}
+        got = carscore.order({}, race, lambda v: v)
+        self.assertLess(got["a"]["eng"], got["b"]["eng"])
+
+    def test_grid_not_counted_twice(self):
+        import ratings
+        # e1 is only quick over one lap: the places he holds on Sunday came from Saturday
+        skill = {d: 0.0 for d in self.car}
+        skill["e1"] = 1.0
+        race_skill = dict(skill, e1=0.0)
+        fin, grd = self.season(skill, self.car, rounds=23, seed=3, race_skill=race_skill)
+        got = ratings.grades(fin, grd, set(fin), draws=10)
+        self.assertGreater(got["e1"]["grid"], 1.5)
+        self.assertLess(abs(got["e1"]["results"]), 0.6)
 
     def test_reliability_stays_out_of_pace(self):
         import carscore

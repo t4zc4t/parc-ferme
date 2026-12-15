@@ -165,28 +165,44 @@ def caused(control, x, last):
 
 def par_line(obs):
     """what an average driver gets from a car: rivals ahead against rivals in quicker cars, a
-    straight line over every result, so a win in the best car is par, not a ceiling"""
+    straight line over every result, so a win in the best car is par, not a ceiling. With a
+    third number, rivals who started ahead, the line is fitted on both, so the race is judged
+    from where the driver actually started and a good qualifying isn't counted twice"""
     if len(obs) <= 10:
-        return lambda a: a
-    mx, my = statistics.mean(a for a, _ in obs), statistics.mean(b for _, b in obs)
-    k = sum((a - mx) * (b - my) for a, b in obs) / (sum((a - mx) ** 2 for a, _ in obs) or 1)
-    return lambda a: my + k * (a - mx)
+        return lambda a, g=None: a
+    if len(obs[0]) == 2:
+        mx, my = statistics.mean(a for a, _ in obs), statistics.mean(b for _, b in obs)
+        k = sum((a - mx) * (b - my) for a, b in obs) / (sum((a - mx) ** 2 for a, _ in obs) or 1)
+        return lambda a, g=None: my + k * (a - mx)
+    ma, mg, mb = (statistics.mean(o[i] for o in obs) for i in range(3))
+    saa = sum((a - ma) ** 2 for a, _, _ in obs)
+    sgg = sum((g - mg) ** 2 for _, g, _ in obs)
+    sag = sum((a - ma) * (g - mg) for a, g, _ in obs)
+    sab = sum((a - ma) * (b - mb) for a, _, b in obs)
+    sgb = sum((g - mg) * (b - mb) for _, g, b in obs)
+    det = saa * sgg - sag * sag
+    if abs(det) < 1e-9:
+        return par_line([(a, b) for a, _, b in obs])
+    ka, kg = (sab * sgg - sgb * sag) / det, (sgb * saa - sab * sag) / det
+    return lambda a, g: mb + ka * (a - ma) + kg * (g - mg)
 
 
-GRADE_DRAWS = 300
+GRADE_DRAWS = 1000
 
 
 def grades(finish, grid, who, draws=GRADE_DRAWS, seed=11):
-    """finish, grid: driver -> [(round, rivals in quicker cars, rivals ahead)] for every driver
+    """finish: driver -> [(round, rivals in quicker cars, rivals ahead, rivals who started
+    ahead)], grid: driver -> [(round, rivals in quicker cars, rivals ahead)], for every driver
     of the season, so the par lines see every result; who: the drivers graded. A driver's race
-    number is how many places a race he beat the par line by, qualifying the same for the grid;
+    number is how many places a race he beat the par line by from where he started, qualifying
+    the same for the grid against the car alone;
     both on one scale and added. The range of the grade and of the place comes from the
     season's rounds drawn again at random, so a driver with few races, or one great day among
     poor ones, shows a wide range."""
     def score(fin, grd, need):
-        rpar = par_line([(a, b) for v in fin.values() for _, a, b in v])
+        rpar = par_line([(a, g, b) for v in fin.values() for _, a, b, g in v])
         qpar = par_line([(a, b) for v in grd.values() for _, a, b in v])
-        res = {d: statistics.mean(rpar(a) - b for _, a, b in v) for d, v in fin.items() if d in who and len(v) >= need}
+        res = {d: statistics.mean(rpar(a, g) - b for _, a, b, g in v) for d, v in fin.items() if d in who and len(v) >= need}
         qal = {d: statistics.mean(qpar(a) - b for _, a, b in v) for d, v in grd.items() if d in who and len(v) >= need}
         rsd = statistics.pstdev(res.values()) if len(res) > 1 else 1
         qsd = statistics.pstdev(qal.values()) if len(qal) > 1 else 1
@@ -201,7 +217,7 @@ def grades(finish, grid, who, draws=GRADE_DRAWS, seed=11):
     for d in who:
         z.setdefault(d, 0.0)
     sd = statistics.pstdev(z.values()) if len(z) > 1 else 1
-    rounds = sorted({k for src in (finish, grid) for v in src.values() for k, _, _ in v})
+    rounds = sorted({o[0] for src in (finish, grid) for v in src.values() for o in v})
     seen_g, seen_p = defaultdict(list), defaultdict(list)
     rnd = random.Random(seed)
     for _ in range(draws if rounds else 0):
@@ -453,6 +469,9 @@ def season_page(year, weeks, race, quali, both, names, spread):
                     grid_obs[d].append((rd, sum(v is not None and v < qcar[c] for _, v in others),
                                         sum(qpos[o] < p for o, _ in others)))
             done = [x for x in res if str(x.get("text", "")).isdigit() and x["d"] in mine]
+            # started ahead: a pit lane start (grid 0) is behind everyone
+            slot = lambda x: x.get("grid") or 99
+            ahead = lambda o, x: slot(o) < slot(x)
             for x in done:
                 g, qp = x.get("grid"), qpos.get(x["d"])
                 if g == 0 or (g and qp and g - qp >= 3):
@@ -463,7 +482,8 @@ def season_page(year, weeks, race, quali, both, names, spread):
                 over[x["d"]].append(should - did)
                 # the result against the car alone: rivals in quicker cars, rivals who finished ahead
                 car = wk["car"][x["c"]]
-                finish[x["d"]].append((rd, sum(wk["car"][o["c"]] < car for o in rivals), did))
+                finish[x["d"]].append((rd, sum(wk["car"][o["c"]] < car for o in rivals), did,
+                                       sum(ahead(o, x) for o in rivals)))
             # a retirement the driver caused himself counts, behind every rival who finished: race
             # control named him in a collision as he stopped and the stewards penalised him for it
             for x in res:
@@ -471,7 +491,8 @@ def season_page(year, weeks, race, quali, both, names, spread):
                         and x.get("status") not in ("Did not start", "Disqualified", "Withdrew")
                         and caused(control, x, x.get("laps") or 0)):
                     rivals = [o for o in done if o["c"] != x["c"]]
-                    finish[x["d"]].append((rd, sum(wk["car"][o["c"]] < wk["car"][x["c"]] for o in rivals), len(rivals)))
+                    finish[x["d"]].append((rd, sum(wk["car"][o["c"]] < wk["car"][x["c"]] for o in rivals), len(rivals),
+                                           sum(ahead(o, x) for o in rivals)))
     # starts against the usual for that grid slot: from the front there's nowhere to gain
     gains = [g for v in start_gain.values() for g in v]
     def usual(slot):
