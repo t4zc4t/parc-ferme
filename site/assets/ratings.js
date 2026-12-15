@@ -139,6 +139,7 @@
     head('drivers-head', [['#', 'num'], ['Driver'], ['Car', 'num'], ['Grade', 'num', 'race and qualifying results against the car, never against the teammate'],
       ['Race', 'num', 'places a race ahead of what an average driver gets from that car, other teams only'],
       ['Qualifying', 'num', 'grid places ahead of what an average driver gets from that car, other teams only'],
+      ['Pure pace', 'num', 'seconds a lap quicker than an average driver in the same car, read from teammates in every season since 2023, never part of the grade'],
       ['Starts', 'num opt', 'places gained on the opening lap, against the usual for that grid slot'],
       ['Wet', 'num opt', 'seconds a lap quicker in the wet than their dry pace'], ['Penalties', 'num opt']]);
     $('drivers').replaceChildren(...page.drivers.map(d => el('tr', d.beat >= 3 && d.grade >= 55 ? { class: 'rt-beat' } : null,
@@ -148,6 +149,8 @@
       td([el('b', { class: 'rt-grade' }, d.grade), d.gradeLow !== d.gradeHigh ? el('span', { class: 'rt-range mono' }, d.gradeLow + '–' + d.gradeHigh) : null], 'num'),
       td(d.results == null ? '–' : signed(d.results, 1), 'num mono rt-hot'),
       td(d.grid == null ? '–' : signed(d.grid, 1), 'num mono'),
+      d.pace == null ? td('–', 'num mono dim') : el('td', { class: 'num mono', title: signed(d.low, 2) + ' to ' + signed(d.high, 2) + 's' + (d.quali == null ? '' : ', qualifying ' + signed(d.quali, 2) + 's, race ' + signed(d.race, 2) + 's') },
+        signed(d.pace, 2) + 's', d.high > d.low ? el('span', { class: 'rt-range' }, '±' + ((d.high - d.low) / 2).toFixed(2)) : null),
       td(d.start == null ? '–' : signed(d.start, 1), 'num mono opt'),
       d.wet == null ? td('–', 'num mono opt dim') : el('td', { class: 'num mono opt', title: signed(d.wetLow, 2) + ' to ' + signed(d.wetHigh, 2) + 's, from ' + d.wetRaces + ' wet races' }, signed(d.wet, 2) + 's'),
       td(d.penalties, 'num mono opt'))));
