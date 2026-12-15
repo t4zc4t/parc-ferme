@@ -474,13 +474,13 @@ def season_page(year, weeks, race, quali, both, names, spread):
             ahead = lambda o, x: slot(o) < slot(x)
             for x in done:
                 g, qp = x.get("grid"), qpos.get(x["d"])
-                if g == 0 or (g and qp and g - qp >= 3):
-                    continue
                 rivals = [o for o in done if o["c"] != x["c"]]
-                should = sum(mine[o["d"]] < mine[x["d"]] for o in rivals)
                 did = sum(int(o["text"]) < int(x["text"]) for o in rivals)
-                over[x["d"]].append(should - did)
-                # the result against the car alone: rivals in quicker cars, rivals who finished ahead
+                if not (g == 0 or (g and qp and g - qp >= 3)):
+                    should = sum(mine[o["d"]] < mine[x["d"]] for o in rivals)
+                    over[x["d"]].append(should - did)
+                # the result against the car alone: rivals in quicker cars, rivals who finished ahead,
+                # judged from where he actually started, so a grid penalty or pit lane start counts too
                 car = wk["car"][x["c"]]
                 finish[x["d"]].append((rd, sum(wk["car"][o["c"]] < car for o in rivals), did,
                                        sum(ahead(o, x) for o in rivals)))
