@@ -192,6 +192,14 @@
       cell.addEventListener('click', tell);
       strip.append(cell);
     });
+    // even rows that fill the card, so no square sits alone on the last row
+    const even = () => {
+      const n = strip.children.length, fit = Math.max(1, Math.floor((strip.clientWidth + 6) / 40));
+      const rows = Math.ceil(n / fit);
+      strip.style.gridTemplateColumns = 'repeat(' + Math.ceil(n / rows) + ', minmax(0, 1fr))';
+    };
+    even();
+    addEventListener('resize', even);
   }
 
   function gapText(g) {

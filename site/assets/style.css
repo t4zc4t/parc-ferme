@@ -184,7 +184,8 @@ a.dlink:hover { color: var(--pink); }
 .duel-bar { height: 10px; background: color-mix(in srgb, var(--cyan) 25%, transparent); position: relative; }
 .duel-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pink); }
 
-.strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
+.strip .cell { width: auto; }
 .cell { font: 600 12px var(--mono); width: 44px; height: 44px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--soft); cursor: pointer; }
 .sq-win { background: var(--pink); color: var(--ink); border-color: var(--pink); }
 .sq-pod { background: var(--amber); color: var(--ink); border-color: var(--amber); }
@@ -1645,3 +1646,6 @@ body > main { flex: 1 0 auto; }
   .ct-rank { columns: 2; column-gap: 40px; }
   .ct-rank li { break-inside: avoid; }
 }
+#duel-panel { display: flex; flex-direction: column; }
+#duels { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
+#duels > .mate:only-child { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }

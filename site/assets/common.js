@@ -299,7 +299,7 @@ const PF = {
   }
 
   function page(list, per) {
-    const box = list.closest('.table-box') || list;
+    const box = list.closest('.table-box') || (list.tagName === 'TBODY' && list.closest('table')) || list;
     const all = items(list);
     const old = list._pg;
     let pg = old && old.pg.isConnected ? old.pg : null;

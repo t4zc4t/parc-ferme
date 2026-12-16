@@ -160,9 +160,9 @@
 
     const beat = page.drivers.filter(d => d.beat >= 3 && d.grade >= 55).sort((a, b) => b.beat - a.beat).slice(0, 3);
     $('beaters').replaceChildren(...beat.map(d => el('div', { class: 'beater' },
-      el('span', { class: 'beater-tag' }, 'Beat the car'),
+      el('span', { class: 'beater-tag' }, d.team),
       el('p', { class: 'beater-name' }, who(d)),
-      el('p', { class: 'beater-note' }, (d.rank === 1 ? 'Best' : nth(d.rank) + ' best') + ' driver in the ' + nth(d.carRank) + ' fastest car, the ' + d.team + '.'))));
+      el('p', { class: 'beater-note' }, (d.rank === 1 ? 'Best' : nth(d.rank) + ' best') + ' driver in the ' + nth(d.carRank) + ' fastest car.'))));
   }
 
   function flags(page) {
