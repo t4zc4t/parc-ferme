@@ -521,10 +521,11 @@
       if (t.both) $(boxId).append(el('p', { class: 'cmp-foot' }, 'Shared the podium ' + t.both + (t.both === 1 ? ' time.' : ' times.')));
     };
 
-    if (shared.length && mates.length === shared.length) {
-      $('h2h-note').textContent = 'All their races together were as teammates, see the teammate panel.';
-      $('h2h').replaceChildren();
-    } else {
+    // an empty card hides and the other one takes the row
+    const onlyMates = shared.length && mates.length === shared.length;
+    $('h2h-panel').hidden = !!onlyMates;
+    $('mates-panel').hidden = !mates.length;
+    if (!onlyMates) {
       fill('h2h', 'h2h-note', shared, 'They never started the same Grand Prix in this selection.',
         t => t.n + (t.n === 1 ? ' race' : ' races') + ' together, ' + span2(shared) + '. A retirement counts as finishing behind.');
     }

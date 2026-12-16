@@ -36,8 +36,10 @@
   }
 
   function topics() {
-    const count = t => questions.filter(q => q.topic === t).length;
-    const opts = [['', 'All', questions.length], ...TOPICS.filter(count).map(t => [t, t, count(t)])];
+    // the latest one leads the page, so the grid starts after it
+    const rest = questions.slice(1);
+    const count = t => rest.filter(q => q.topic === t).length;
+    const opts = [['', 'All', rest.length], ...TOPICS.filter(count).map(t => [t, t, count(t)])];
     $('an-topics').replaceChildren(...opts.map(([v, name, n]) => {
       const b = el('button', { type: 'button', class: 'chip' + (v === topic ? ' on' : ''), 'aria-pressed': String(v === topic) },
         name, el('span', { class: 'an-count' }, String(n)));
@@ -47,9 +49,9 @@
   }
 
   function grid() {
-    const list = questions.map((q, i) => [q, i]).filter(([q]) => !topic || q.topic === topic);
+    const list = questions.map((q, i) => [q, i]).filter(([q, i]) => i && (!topic || q.topic === topic));
     $('an-grid').replaceChildren(...list.map(([q, i]) => el('a', { class: 'an-tile', href: '#' + q.id },
-      el('div', { class: 'an-meta' }, el('span', { class: 'an-num mono' }, PF.pad2(i + 1)), tag(q.topic)),
+      el('div', { class: 'an-meta' }, el('span', { class: 'an-num mono' }, PF.pad2(i)), tag(q.topic)),
       el('h3', { class: 'an-tile-q' }, q.q),
       q.stat ? el('div', { class: 'an-stat' },
         el('b', { class: 'an-stat-v' }, q.stat.value),
