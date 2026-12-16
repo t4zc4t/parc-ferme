@@ -287,10 +287,15 @@
       const c = cards.get(who) || cards.set(who, []).get(who);
       c.push([label, best]);
     });
-    $('leaders').replaceChildren(...[...cards].map(([who, list]) => el('div', { class: 'leader' },
-      el('span', { class: 'leader-label' }, list.map(([l], i) => i ? l.toLowerCase() : l).join(', ')),
-      el('span', { class: 'leader-val num-font' }, list.map(([, v]) => v).join(' · ')),
-      el('span', { class: 'leader-who' }, who))));
+    const all = [...cards].sort((a, b) => b[1].length - a[1].length);
+    $('leaders').replaceChildren(...all.map(([who, list]) => list.length > 1
+      ? el('div', { class: 'leader leader-wide' }, el('span', { class: 'leader-who' }, who),
+        el('div', { class: 'leader-stats' }, ...list.map(([l, v]) => el('span', { class: 'leader-stat' },
+          el('span', { class: 'leader-label' }, l), el('span', { class: 'leader-val num-font' }, v)))))
+      : el('div', { class: 'leader' },
+        el('span', { class: 'leader-label' }, list[0][0]),
+        el('span', { class: 'leader-val num-font' }, list[0][1]),
+        el('span', { class: 'leader-who' }, who))));
     $('leaders-note').textContent = data.complete ? 'Across the whole season.' : 'Across the season so far.';
   }
 })();

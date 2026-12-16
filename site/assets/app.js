@@ -102,7 +102,8 @@
     [['Wins', w.wins], ['Poles', w.poles], ['Podiums', w.podiums]].forEach(([label, list]) => {
       const who = list && list[0];
       if (!who) return;
-      const row = rows.get(who.id) || rows.set(who.id, { who, labels: [], ns: [] }).get(who.id);
+      const key = champ && who.id === champ.id ? label : who.id;
+      const row = rows.get(key) || rows.set(key, { who, labels: [], ns: [] }).get(key);
       row.labels.push(label);
       row.ns.push(who.n);
     });

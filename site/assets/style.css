@@ -1636,3 +1636,8 @@ body > main { flex: 1 0 auto; }
 .st-side .panel:last-child { flex: 1 0 auto; }
 .leaders { align-content: start; }
 [data-per], [data-fill] { align-content: start; }
+.leaders .leader-wide { grid-column: 1 / -1; gap: 8px; }
+.leader-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.leader-stat { display: flex; flex-direction: column; }
+.leader-wide .leader-val { font-size: 22px; }
+.st-grid > div:first-child > .table-box { flex: 1 0 auto; }

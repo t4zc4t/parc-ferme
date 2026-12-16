@@ -271,12 +271,15 @@ const PF = {
     [...list.children].forEach(n => { n.style.gridColumn = ''; });
     const shown = items(list).filter(n => !n.classList.contains('pg-off'));
     const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
-    const left = shown.length % cols;
+    // a card that already spans the row starts the count again
+    const wide = shown.map(n => n.classList.contains('leader-wide')).lastIndexOf(true);
+    const left = (shown.length - wide - 1) % cols;
     if (cols > 1 && left) shown[shown.length - 1].style.gridColumn = 'span ' + (cols - left + 1);
   }
 
   function show(list, at, step) {
-    const s = list._pg, all = items(list), from = at * s.per;
+    // the last page shows the last full page's worth, so it is never half empty
+    const s = list._pg, all = items(list), from = Math.min(at * s.per, all.length - s.per);
     all.forEach((n, i) => {
       const on = i >= from && i < from + s.per;
       n.classList.toggle('pg-off', !on);
