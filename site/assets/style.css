@@ -1086,9 +1086,9 @@ code { font: 13px var(--mono); }
 }
 
 /* how the race unfolded */
-.story { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line-2); display: flex; flex-direction: column; gap: 12px; }
-.story li { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 10px; line-height: 1.5; }
-.story li::before { content: ""; position: absolute; left: -25px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--panel); border: 2px solid var(--soft); }
+.race-story { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line-2); display: flex; flex-direction: column; gap: 12px; }
+.race-story li { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 10px; line-height: 1.5; }
+.race-story li::before { content: ""; position: absolute; left: -25px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--panel); border: 2px solid var(--soft); }
 .story-lap { color: var(--dim); font-size: 13px; padding-top: 2px; }
 .story-lead::before { border-color: var(--cyan) !important; }
 .story-flag::before { border-color: #F5C518 !important; background: #F5C518 !important; }
@@ -1641,3 +1641,7 @@ body > main { flex: 1 0 auto; }
 .leader-stat { display: flex; flex-direction: column; }
 .leader-wide .leader-val { font-size: 22px; }
 .st-grid > div:first-child > .table-box { flex: 1 0 auto; }
+@media (min-width: 761px) {
+  .ct-rank { columns: 2; column-gap: 40px; }
+  .ct-rank li { break-inside: avoid; }
+}
