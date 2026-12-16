@@ -1253,7 +1253,7 @@ nav a { padding: 8px 10px; }
 .at-note { margin: 4px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
 /* side columns stick on wide screens, the top offset comes from common.js */
 @media (min-width: 981px) {
-  .home-side, .st-side { position: sticky; align-self: start; }
+  .home-side { position: sticky; align-self: start; }
 }
 
 /* the title is settled: a strip above the next race */
@@ -1571,7 +1571,6 @@ a.story-btn { display: inline-flex; align-items: center; text-decoration: none; 
 .st-doc-link { font-size: 12px; color: var(--dim); }
 .st-doc-link:hover { color: var(--pink); }
 @media (max-width: 640px) { .st-doc { grid-template-columns: 1fr auto; } .st-what { grid-column: 1 / -1; grid-row: 2; } }
-.st-more { margin-top: 12px; }
 .st-routine { margin: 14px 0 0; font-size: 13px; line-height: 1.7; color: var(--dim); }
 .st-routine a { color: var(--soft); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .st-routine a:hover { color: var(--pink); }
@@ -1602,3 +1601,38 @@ a.story-btn { display: inline-flex; align-items: center; text-decoration: none; 
 
 /* next season calendar */
 #next-season td.num { white-space: nowrap; }
+
+/* ---- page layout: no gaps, no growing pages ---- */
+/* a short page still keeps the footer at the bottom of the window */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body > main { flex: 1 0 auto; }
+
+/* long lists turn pages in place */
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 14px; font: 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.pager .pg-at { color: var(--text); min-width: 5.5ch; text-align: right; }
+.pager button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--soft); background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); cursor: pointer; transition: border-color .15s, color .15s; }
+.pager button:hover:not(:disabled) { color: var(--pink); border-color: var(--pink); }
+.pager button:disabled { opacity: .35; cursor: default; }
+.pager svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] + .pager { display: none; }
+.pg-off { display: none !important; }
+@keyframes pg-next { from { opacity: 0; translate: 16px 0; } }
+@keyframes pg-prev { from { opacity: 0; translate: -16px 0; } }
+.pgn { animation: pg-next .3s ease backwards; animation-delay: calc(var(--k, 0) * 20ms); }
+.pgp { animation: pg-prev .3s ease backwards; animation-delay: calc(var(--k, 0) * 20ms); }
+@media (prefers-reduced-motion: reduce) { .pgn, .pgp { animation: none; } }
+.at-list.at-facts li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; }
+.at-list.at-facts .at-team { display: block; font-family: var(--mono); }
+.home-grid > .home-wide { grid-column: 1 / -1; }
+@media (min-width: 761px) {
+  .home-wide .result-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-wide .rl-row { border-top: 0; }
+  .home-wide .rl-row + .rl-row { border-left: 1px solid var(--line); }
+}
+/* the standings table and its side column end level */
+.st-grid { align-items: stretch; }
+.st-grid > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.st-grid .pager { margin-top: auto; }
+.st-side .panel:last-child { flex: 1 0 auto; }
+.leaders { align-content: start; }
+[data-per], [data-fill] { align-content: start; }

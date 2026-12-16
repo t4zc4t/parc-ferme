@@ -249,3 +249,104 @@ const PF = {
     }
   });
 })();
+
+// long lists turn pages in place instead of growing the page: the box keeps the
+// height of its first page, and the last card of a row stretches over any gap
+(function () {
+  const { el } = PF;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const icon = d => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+    return svg;
+  };
+  const items = list => [...list.children].filter(n => !n.hidden);
+
+  function fill(list) {
+    if (!('fill' in list.dataset)) return;
+    [...list.children].forEach(n => { n.style.gridColumn = ''; });
+    const shown = items(list).filter(n => !n.classList.contains('pg-off'));
+    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
+    const left = shown.length % cols;
+    if (cols > 1 && left) shown[shown.length - 1].style.gridColumn = 'span ' + (cols - left + 1);
+  }
+
+  function show(list, at, step) {
+    const s = list._pg, all = items(list), from = at * s.per;
+    all.forEach((n, i) => {
+      const on = i >= from && i < from + s.per;
+      n.classList.toggle('pg-off', !on);
+      n.classList.remove('pgn', 'pgp');
+      if (on && step && !still.matches) {
+        n.style.setProperty('--k', i - from);
+        void n.offsetWidth;
+        n.classList.add(step > 0 ? 'pgn' : 'pgp');
+      }
+    });
+    s.at = at;
+    s.prev.disabled = at === 0;
+    s.next.disabled = from + s.per >= all.length;
+    s.now.textContent = (from + 1) + '–' + Math.min(all.length, from + s.per);
+    s.of.textContent = 'of ' + all.length;
+    fill(list);
+  }
+
+  function page(list, per) {
+    const box = list.closest('.table-box') || list;
+    const all = items(list);
+    const old = list._pg;
+    let pg = old && old.pg.isConnected ? old.pg : null;
+    // same rows redrawn (a row picked, a round moved) stays on its page
+    const keep = old && old.total === all.length && old.per === per;
+    if (!keep) box.style.minHeight = '';
+    [...list.children].forEach(n => n.classList.remove('pg-off', 'pgn', 'pgp'));
+    if (all.length <= per) {
+      if (pg) pg.remove();
+      list._pg = null;
+      fill(list);
+      return;
+    }
+    if (!pg) {
+      const btn = (step, label, d) => el('button', { type: 'button', 'data-step': step, 'aria-label': label }, icon(d));
+      pg = el('div', { class: 'pager' }, btn(-1, 'Previous', 'M10 3 5 8l5 5'),
+        el('span', { class: 'pg-at' }), el('span', { class: 'pg-of' }), btn(1, 'Next', 'm6 3 5 5-5 5'));
+      pg.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        const s = list._pg;
+        if (!b || !s) return;
+        // the first page sets the height, a short last page never shrinks the card
+        if (!box.style.minHeight) box.style.minHeight = box.offsetHeight + 'px';
+        show(list, s.at + +b.dataset.step, +b.dataset.step);
+      });
+      box.after(pg);
+    }
+    const [prev, now, of, next] = pg.children;
+    list._pg = { per, pg, prev, now, of, next, total: all.length, at: 0 };
+    show(list, keep ? Math.min(old.at, Math.ceil(all.length / per) - 1) : 0, 0);
+  }
+
+  function watch(list) {
+    if (list._watched) return;
+    list._watched = true;
+    const run = () => page(list, +(small.matches && list.dataset.perSm || list.dataset.per) || Infinity);
+    // rows filtered with hidden count as a change too
+    new MutationObserver(recs => { if (recs.some(r => r.type === 'childList' ? r.target === list : r.target.parentNode === list)) run(); })
+      .observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    run();
+  }
+  PF.paged = watch;
+  const small = matchMedia('(max-width: 640px)');
+  small.addEventListener('change', () => document.querySelectorAll('[data-per-sm]').forEach(n => n._pg !== undefined && page(n, +(small.matches && n.dataset.perSm || n.dataset.per) || Infinity)));
+
+  const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn();
+  ready(() => document.querySelectorAll('[data-per], [data-fill]').forEach(watch));
+  let t;
+  window.addEventListener('resize', () => {
+    clearTimeout(t);
+    t = setTimeout(() => document.querySelectorAll('[data-fill]').forEach(fill), 120);
+  });
+})();

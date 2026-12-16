@@ -56,7 +56,7 @@
       <h2 id="season-title">This season</h2>
       <span class="note mono" id="season-note"></span>
     </div>
-    <div class="tiles tiles-3" id="season-tiles"></div>
+    <div class="tiles tiles-3" id="season-tiles" data-fill></div>
     <div class="panel title-panel" id="title-panel" hidden>
       <h3 class="panel-title">Championship</h3>
     </div>
@@ -87,7 +87,7 @@
   <section class="wrap block" id="cod-panel" hidden>
     <div class="panel">
       <h3 class="panel-title">Car or driver</h3>
-      <div class="cod" id="cod"></div>
+      <div class="cod" id="cod" data-fill></div>
       <p class="panel-note"><a class="text-link" href="/ratings">Every season</a></p>
     </div>
   </section>
@@ -104,7 +104,7 @@
       <h2>Career</h2>
       <span class="note mono" id="career-note"></span>
     </div>
-    <div class="tiles tiles-6" id="career-tiles"></div>
+    <div class="tiles tiles-6" id="career-tiles" data-fill></div>
 
     <div class="panel chart-panel">
       <h3 class="panel-title">Championship finish by season</h3>
@@ -117,13 +117,13 @@
         <thead>
           <tr><th scope="col">Season</th><th scope="col">Team</th><th scope="col">Races</th><th scope="col">Wins</th><th scope="col">Pos</th><th scope="col" class="num">Points</th></tr>
         </thead>
-        <tbody id="season-rows"></tbody>
+        <tbody id="season-rows" data-per="10"></tbody>
       </table>
     </div>
 
     <div class="panel" id="wins-block" hidden>
       <h3 class="panel-title" id="wins-title">Wins</h3>
-      <ol class="win-list" id="win-list"></ol>
+      <ol class="win-list" id="win-list" data-per="10"></ol>
     </div>
   </section>
 </main>

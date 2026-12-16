@@ -50,7 +50,7 @@
   </section>
 
   <section class="wrap block" id="race-body" hidden>
-    <div class="facts" id="race-facts"></div>
+    <div class="facts" id="race-facts" data-fill></div>
 
     <div class="panel replay-panel" id="replay-panel" hidden>
       <div class="lap-top">
@@ -127,7 +127,7 @@
       <div class="battles" id="battles" hidden>
         <h3 class="find-head">Battles</h3>
         <p class="panel-note">Cars within a second for several laps.</p>
-        <ul class="battle-list" id="battle-list"></ul>
+        <ul class="battle-list" id="battle-list" data-fill></ul>
       </div>
       <div class="findings" id="findings" hidden></div>
     </div>
@@ -135,19 +135,19 @@
     <div class="panel" id="known-panel" hidden>
       <h2 class="panel-title">What went on</h2>
       <p class="panel-note">From race control and team radio.</p>
-      <ul class="known" id="known"></ul>
+      <ul class="known" id="known" data-per="8"></ul>
     </div>
 
     <div class="panel" id="stewards-panel" hidden>
       <h2 class="panel-title">Stewards</h2>
       <p class="panel-note">Every summons, penalty and decision the FIA published for the weekend.</p>
-      <ul class="stewards" id="stewards"></ul>
+      <ul class="stewards" id="stewards" data-per="8"></ul>
     </div>
 
     <div class="panel" id="story-panel" hidden>
       <h2 class="panel-title">How the race unfolded</h2>
       <p class="panel-note">The moments that shaped the result, worked out from the lap times.</p>
-      <ol class="story" id="story"></ol>
+      <ol class="story" id="story" data-per="8"></ol>
     </div>
 
     <div class="panel chart-panel" id="lap-panel" hidden>
@@ -186,35 +186,19 @@
 
     <div class="panel" id="result-panel">
       <div class="lap-top">
-        <h2 class="panel-title">Result</h2>
+        <h2 class="panel-title">Results</h2>
         <div class="seg" role="group" aria-label="Session" id="result-seg" hidden></div>
       </div>
       <p class="panel-note" id="result-note" hidden></p>
       <div class="table-box">
         <table class="results">
           <thead><tr id="results-head"></tr></thead>
-          <tbody id="results-body"></tbody>
+          <tbody id="results-body" data-per="10"></tbody>
         </table>
       </div>
-      <ol class="sgrid" id="grid-view" hidden aria-label="Starting grid"></ol>
+      <ol class="sgrid" id="grid-view" data-per="10" hidden aria-label="Starting grid"></ol>
     </div>
 
-    <div class="panel" id="practice-panel" hidden>
-      <div class="lap-top">
-        <h2 class="panel-title">Practice</h2>
-        <div class="seg" role="group" aria-label="Session" id="practice-seg"></div>
-      </div>
-      <p class="panel-note">Best lap of the session and how far off the top time it was.</p>
-      <div class="table-box">
-        <table class="results">
-          <thead><tr>
-            <th scope="col">Pos</th><th scope="col">Driver</th><th scope="col" class="opt">Team</th>
-            <th scope="col">Best lap</th><th scope="col">Gap</th><th scope="col" class="num">Laps</th>
-          </tr></thead>
-          <tbody id="practice-body"></tbody>
-        </table>
-      </div>
-    </div>
   </section>
 </main>
 

@@ -51,6 +51,7 @@
   const laps = race.drivers || null;
 
   if (res.length) facts(); else $('race-facts').hidden = true;
+  const PRACTICE = { FP1: 'FP1', FP2: 'FP2', FP3: 'FP3', SQ: 'Sprint quali' };
   results();
   const chart = laps && res.length ? lapChart() : null;
   if (laps && res.length) story();
@@ -91,7 +92,6 @@
     }
   }
   if (race.pits && race.pits.length) pits();
-  if (race.practice && Object.keys(race.practice).length) practice();
 
   function fmtLap(ms) {
     if (!ms) return '–';
@@ -130,18 +130,22 @@
     const grid = ran.length ? ran : official ? race.startGrid.map(g => ({ ...g, slot: g.pos }))
       : (race.quali || []).filter(q => q.pos).map(q => ({ ...q, slot: q.pos }));
     const kinds = [['race', 'Race', res, race.provisional], ['sprint', 'Sprint', race.sprint || [], race.sprintProvisional],
-      ['quali', 'Qualifying', race.quali || [], race.qualiProvisional], ['grid', 'Grid', grid, fromQuali]].filter(k => k[2].length);
+      ['quali', 'Qualifying', race.quali || [], race.qualiProvisional], ['grid', 'Grid', grid, fromQuali],
+      // practice sits in the same card, one tab a session
+      ...Object.keys(PRACTICE).map(k => [k, PRACTICE[k], (race.practice || {})[k] || [], false])].filter(k => k[2].length);
     const seg = $('result-seg');
     seg.hidden = kinds.length < 2;
     const show = key => {
       const [, label, rows, prov] = kinds.find(k => k[0] === key);
       seg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.kind === key); b.setAttribute('aria-pressed', b.dataset.kind === key); });
-      $('result-note').hidden = !prov;
+      const fp = key in PRACTICE;
+      $('result-note').hidden = !prov && !fp;
       $('result-note').textContent = key === 'grid' ? 'Qualifying order, before any grid penalties.'
+        : fp ? 'Best lap of the session and how far off the top time it was.'
         : prov ? label + ' result from live timing, the official one follows.' : '';
       $('grid-view').hidden = key !== 'grid';
       $('results-body').closest('.table-box').hidden = key === 'grid';
-      if (key === 'grid') gridView(rows); else if (key === 'quali') qualiTable(rows); else resultTable(rows);
+      if (key === 'grid') gridView(rows); else if (key === 'quali') qualiTable(rows); else if (fp) practiceTable(rows); else resultTable(rows);
     };
     seg.replaceChildren(...kinds.map(([key, label]) => {
       const b = el('button', { type: 'button', class: 'seg-btn', 'data-kind': key, 'aria-pressed': 'false' }, label);
@@ -497,33 +501,19 @@
   }
 
   // ---- practice ----
-  function practice() {
-    const NAMES = { FP1: 'Practice 1', FP2: 'Practice 2', FP3: 'Practice 3', SQ: 'Sprint qualifying' };
-    const kinds = Object.keys(NAMES).filter(k => race.practice[k]);
-    $('practice-panel').hidden = false;
+  function practiceTable(rows) {
     const gap = v => v === null || v === undefined ? '–' : typeof v === 'number' ? (v ? '+' + v.toFixed(3) : '–') : v;
-    const show = kind => {
-      $('practice-seg').querySelectorAll('button').forEach(b => {
-        b.classList.toggle('on', b.dataset.kind === kind);
-        b.setAttribute('aria-pressed', b.dataset.kind === kind);
-      });
-      $('practice-body').replaceChildren(...race.practice[kind].map((r, i) => {
-        const who = [el('span', { class: 'code mono' }, r.code), ...PF.name(r.name)];
-        return el('tr', { class: i < 3 && r.pos ? 'top3' : null },
-          el('td', { class: 'pos mono' }, r.pos ? PF.pad2(r.pos) : '–'),
-          el('td', { class: 'driver' }, r.id ? PF.driverLink(r.id, ...who) : el('span', null, ...who)),
-          el('td', { class: 'team opt' }, r.team),
-          el('td', { class: 'mono' }, r.best ? fmtLap(Math.round(r.best * 1000)) : 'No time'),
-          el('td', { class: 'mono dim' }, i ? gap(r.gap) : '–'),
-          el('td', { class: 'num mono' }, r.laps ?? '–'));
-      }));
-    };
-    $('practice-seg').replaceChildren(...kinds.map(k => {
-      const b = el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'false', 'data-kind': k }, NAMES[k]);
-      b.addEventListener('click', () => show(k));
-      return b;
+    head([['Pos'], ['Driver'], ['Team', 'opt'], ['Best lap'], ['Gap'], ['Laps', 'num']]);
+    $('results-body').replaceChildren(...rows.map((r, i) => {
+      const who = [el('span', { class: 'code mono' }, r.code), ...PF.name(r.name)];
+      return el('tr', { class: i < 3 && r.pos ? 'top3' : null },
+        el('td', { class: 'pos mono' }, r.pos ? PF.pad2(r.pos) : '–'),
+        el('td', { class: 'driver' }, r.id ? PF.driverLink(r.id, ...who) : el('span', null, ...who)),
+        el('td', { class: 'team opt' }, r.team),
+        el('td', { class: 'mono' }, r.best ? fmtLap(Math.round(r.best * 1000)) : 'No time'),
+        el('td', { class: 'mono dim' }, i ? gap(r.gap) : '–'),
+        el('td', { class: 'num mono' }, r.laps ?? '–'));
     }));
-    show(kinds[0]);
   }
 
   // ---- pit stops ----
@@ -570,14 +560,8 @@
         el('span', { class: 'st-what' }, PF.driverLink(first, who[first].name), el('span', { class: 'dim' }, ', ' + named(d.what))),
         el('a', { class: 'st-doc-link mono', href: d.url, target: '_blank', rel: 'noopener' }, d.n ? 'Doc ' + d.n : 'PDF'));
     };
-    const SHOW = 10;
     const list = $('stewards');
-    list.replaceChildren(...aboutSomeone.slice(0, SHOW).map(row));
-    if (aboutSomeone.length > SHOW) {
-      const more = el('button', { type: 'button', class: 'btn btn-quiet st-more' }, 'Show all ' + aboutSomeone.length);
-      more.addEventListener('click', () => { list.replaceChildren(...aboutSomeone.map(row)); more.remove(); });
-      list.after(more);
-    }
+    list.replaceChildren(...aboutSomeone.map(row));
     if (routine.length) {
       list.parentElement.append(el('p', { class: 'st-routine' }, 'Also published: ',
         ...routine.flatMap((d, i) => [i ? ', ' : '', el('a', { href: d.url, target: '_blank', rel: 'noopener' }, named(d.what))])));

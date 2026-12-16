@@ -95,15 +95,22 @@
     let w;
     try { w = await PF.json('/data/wrapped/' + year + '.json'); } catch (e) { return; }
     $('at-track').querySelector('.at-title').textContent = year + ' in numbers';
-    $('at-link').textContent = 'Season wrapped';
-    $('at-link').href = '/standings?y=' + year + '#wrapped';
-    const fact = (label, who, n) => el('li', null, el('span', { class: 'at-year' }, label), who ? el('a', { href: PF.driverHref(who.id) }, who.name) : el('span'), el('span', { class: 'at-team' }, n));
-    const lead = list => list && list[0];
-    $('at-list').replaceChildren(...[
-      lead(w.wins) && fact('Wins', lead(w.wins), lead(w.wins).n),
-      lead(w.poles) && fact('Poles', lead(w.poles), lead(w.poles).n),
-      lead(w.podiums) && fact('Podiums', lead(w.podiums), lead(w.podiums).n),
-    ].filter(Boolean));
+    // the season wrapped story sits right below, no link to it here
+    $('at-link').hidden = true;
+    // one row a driver: the champion's name is already the heading
+    const rows = new Map();
+    [['Wins', w.wins], ['Poles', w.poles], ['Podiums', w.podiums]].forEach(([label, list]) => {
+      const who = list && list[0];
+      if (!who) return;
+      const row = rows.get(who.id) || rows.set(who.id, { who, labels: [], ns: [] }).get(who.id);
+      row.labels.push(label);
+      row.ns.push(who.n);
+    });
+    $('at-list').classList.add('at-facts');
+    $('at-list').replaceChildren(...[...rows.values()].map(({ who, labels, ns }) => el('li', null,
+      el('span', { class: 'at-year' }, labels.map((l, i) => i ? l.toLowerCase() : l).join(', ')),
+      champ && who.id === champ.id ? el('span', null, 'Champion') : el('a', { href: PF.driverHref(who.id) }, who.name),
+      el('span', { class: 'at-team' }, ns.join(', ')))));
     $('at-shape').hidden = true;
     $('at-note').textContent = [w.winners ? w.winners + ' different winners' : null,
       w.leadChanges != null ? w.leadChanges + (w.leadChanges === 1 ? ' change' : ' changes') + ' of leader' : null,
@@ -254,8 +261,9 @@
   function showTitle() {
     const t = home.title;
     // once the season is run the champion is up top, no fight left to show
-    if (!t || t.finished) return;
+    if (!t || t.finished) { placeCod(); return; }
     $('title').hidden = false;
+    placeCod();
     const top3 = stake === 'top3';
     $('fight-name').textContent = top3 ? 'Top 3 fight' : 'Title fight';
     const left = t.racesLeft + (t.racesLeft === 1 ? ' race' : ' races') +
@@ -349,5 +357,13 @@
       el('span', { class: 'rl-gap mono' }, 'grade ' + d.grade),
       el('span'))));
     $('cod-home').hidden = false;
+    placeCod();
+  }
+
+  // with no title fight in the side column the car or driver card takes the full width below
+  function placeCod() {
+    const cod = $('cod-home'), wide = $('title').hidden;
+    cod.classList.toggle('home-wide', wide);
+    (wide ? document.querySelector('.home-grid') : document.querySelector('.home-main')).append(cod);
   }
 })();
