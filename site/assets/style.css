@@ -1676,3 +1676,15 @@ td.pos { white-space: nowrap; }
 }
 .fact-v { white-space: nowrap; }
 .wr-big { white-space: nowrap; }
+/* shorter tabs stretch their rows to the card's height */
+.tab-panes > [data-tab] { display: flex; flex-direction: column; }
+.tab-panes > [data-tab] > .table-box:last-child,
+.tab-panes > [data-tab] > .table-box:has(+ .pager:last-child) { flex: 1 0 auto; }
+.tab-panes > [data-tab] > .table-box > table { height: 100%; }
+.tab-panes > [data-tab] > .table-box > table > thead tr { height: 1px; }
+@media (min-width: 981px) {
+  .st-side .panel:last-child { display: flex; flex-direction: column; }
+  .st-side #leaders { flex: 1 0 auto; align-content: stretch; }
+}
+.dcard-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcard-name.long { font-size: 18px; line-height: 27.6px; }

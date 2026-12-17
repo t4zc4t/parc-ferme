@@ -38,11 +38,11 @@
           el('span', { class: 'code' }, d.code),
           el('span', { class: 'dcard-pos' }, 'P' + d.pos + ', ' + d.points + ' pts')
         ),
-        el('span', { class: 'dcard-name' }, d.name),
+        el('span', { class: d.name.length > 18 ? 'dcard-name long' : 'dcard-name' }, d.name),
         el('span', { class: 'dcard-team' }, d.team + (d.nationality ? ', ' + d.nationality : '')),
         el('span', { class: 'dcard-stats' },
           el('span', null, el('b', null, d.races), ' races'),
-          el('span', null, el('b', null, d.wins), ' wins'),
+          el('span', null, el('b', null, d.wins), d.wins === 1 ? ' win' : ' wins'),
           d.titles ? el('span', { class: 'gold' }, el('b', null, d.titles), d.titles > 1 ? ' titles' : ' title') : null
         )
       ));
