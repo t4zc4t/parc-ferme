@@ -1455,8 +1455,6 @@ nav a { padding: 8px 10px; }
 .tp-half + .tp-half { padding-left: 32px; border-left: 1px solid var(--line); }
 .title-panel .tp-head { margin: 4px 0 8px; }
 .title-panel .fine { margin-top: 14px; }
-#cod-panel, #cp-panel { padding-top: 0; padding-bottom: 24px; }
-#cod-panel .panel, #cp-panel .panel { margin-bottom: 0; }
 @media (max-width: 640px) {
   .tp-grid { grid-template-columns: 1fr; }
   .tp-half + .tp-half { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
@@ -1645,3 +1643,29 @@ body > main { flex: 1 0 auto; }
 #duels > .mate:only-child { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
 /* numbers and short ranges never break mid-figure */
 td.num, th.num { white-space: nowrap; }
+/* home: both columns end level, the shorter one spreads its rows */
+@media (min-width: 981px) {
+  .home-grid { align-items: stretch; }
+  .home-side { position: static; align-self: stretch; }
+  .home-main > #cod-home, .home-side > #last { flex: 1 0 auto; display: flex; flex-direction: column; }
+  #cod-home-list, #last-body { flex: 1 0 auto; display: flex; flex-direction: column; }
+  #cod-home-list > li, #last-body > li { flex: 1 0 auto; }
+}
+/* tab cards */
+.tab-card > .block-head { margin-bottom: 14px; }
+.tab-panes { display: grid; }
+.tab-panes > [data-tab] { grid-area: 1 / 1; min-width: 0; }
+.tab-panes > .tab-off { visibility: hidden; pointer-events: none; }
+.tab-panes > [data-tab] > .block-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tab-panes > [data-tab] > .block-head:not(:has(> :not(h2))) { display: none; }
+.tab-panes > [data-tab] > .panel-title:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tab-panes > .panel, .tab-panes > [data-tab] > .table-box { margin: 0; }
+td.pos { white-space: nowrap; }
+.tab-panes > [data-tab] > .lap-top > .panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tab-panes > [data-tab] > .lap-top:not(:has(> :not(.panel-title):not([hidden]))) { display: none; }
+.block > .tab-card:not(.block) { margin-bottom: var(--gap); }
+/* a short list in a tab spreads its rows over the card */
+#pit-panel, #wins-block, #flag-block { display: flex; flex-direction: column; }
+#pits, #win-list { flex: 1 0 auto; }
+#pits { display: flex; flex-direction: column; }
+#pits > li { flex: 1 0 auto; }

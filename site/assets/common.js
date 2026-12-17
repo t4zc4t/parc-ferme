@@ -353,3 +353,47 @@ const PF = {
     t = setTimeout(() => document.querySelectorAll('[data-fill]').forEach(fill), 120);
   });
 })();
+
+// tab cards: sibling sections share one card, one tab each, the card stays as tall as its tallest tab
+(function () {
+  function setup(card) {
+    const seg = card.querySelector('.tab-seg');
+    const panes = [...card.querySelectorAll('.tab-panes > [data-tab]')];
+    let cur = null;
+    const btns = panes.map(p => {
+      const b = PF.el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'false' }, p.dataset.tab);
+      b.addEventListener('click', () => show(p));
+      seg.append(b);
+      return b;
+    });
+    function show(p) {
+      cur = p;
+      panes.forEach((q, i) => {
+        q.classList.toggle('tab-off', q !== p);
+        btns[i].classList.toggle('on', q === p);
+        btns[i].setAttribute('aria-pressed', String(q === p));
+      });
+    }
+    function sync() {
+      panes.forEach((q, i) => { if (btns[i].hidden !== q.hidden) btns[i].hidden = q.hidden; });
+      const none = panes.every(q => q.hidden);
+      if (card.hidden !== none) card.hidden = none;
+      if (!cur || cur.hidden) { const first = panes.find(q => !q.hidden); if (first) show(first); }
+    }
+    const mo = new MutationObserver(sync);
+    panes.forEach(q => mo.observe(q, { attributes: true, attributeFilter: ['hidden'] }));
+    sync();
+    // a link to a section inside the card opens its tab
+    function fromHash() {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const target = id && document.getElementById(id);
+      const p = target && panes.find(q => q.contains(target));
+      if (p) { show(p); if (!card.hidden) card.scrollIntoView(); }
+    }
+    window.addEventListener('hashchange', fromHash);
+    const once = new MutationObserver(() => { if (!card.hidden) { once.disconnect(); fromHash(); } });
+    card.hidden ? once.observe(card, { attributes: true, attributeFilter: ['hidden'] }) : fromHash();
+  }
+  const go = () => document.querySelectorAll('[data-tabs]').forEach(setup);
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();

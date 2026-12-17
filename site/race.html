@@ -132,59 +132,10 @@
       <div class="findings" id="findings" hidden></div>
     </div>
 
-    <div class="panel" id="known-panel" hidden>
-      <h2 class="panel-title">What went on</h2>
-      <p class="panel-note">From race control and team radio.</p>
-      <ul class="known" id="known" data-per="8"></ul>
-    </div>
-
-    <div class="panel" id="stewards-panel" hidden>
-      <h2 class="panel-title">Stewards</h2>
-      <p class="panel-note">Every summons, penalty and decision the FIA published for the weekend.</p>
-      <ul class="stewards" id="stewards" data-per="8"></ul>
-    </div>
-
-    <div class="panel" id="story-panel" hidden>
-      <h2 class="panel-title">How the race unfolded</h2>
-      <p class="panel-note">The moments that shaped the result, worked out from the lap times.</p>
-      <ol class="race-story" id="story" data-per="8"></ol>
-    </div>
-
-    <div class="panel chart-panel" id="lap-panel" hidden>
-      <div class="lap-top">
-        <h2 class="panel-title">Lap by lap</h2>
-        <div class="seg" role="group" aria-label="Chart">
-          <button type="button" class="seg-btn on" aria-pressed="true" data-view="pos">Positions</button>
-          <button type="button" class="seg-btn" aria-pressed="false" data-view="gap">Gap to leader</button>
-          <button type="button" class="seg-btn" aria-pressed="false" data-view="time">Lap times</button>
-        </div>
-      </div>
-      <p class="panel-note" id="lap-note">Pick up to three drivers to follow. Hover the chart for every lap.</p>
-      <div class="pick-row" id="pick-row"></div>
-      <div class="chart lap-chart" id="lap-chart"></div>
-      <div class="lap-tip" id="lap-tip" hidden></div>
-    </div>
-
-    <div class="panel" id="tyre-panel" hidden>
-      <h2 class="panel-title">Tyre strategy</h2>
-      <p class="panel-note" id="tyre-note">Each bar is one set of tyres, in finishing order.</p>
-      <div class="tyres" id="tyres"></div>
-      <div class="tyre-key" id="tyre-key"></div>
-    </div>
-
-    <div class="split">
-      <div class="panel" id="pit-panel" hidden>
-        <h2 class="panel-title">Fastest pit stops</h2>
-        <p class="panel-note" id="pit-note">Time in the pit lane, entry to exit.</p>
-        <ol class="pits" id="pits"></ol>
-      </div>
-      <div class="panel" id="no-laps" hidden>
-        <h2 class="panel-title">Lap data</h2>
-        <p class="panel-note" id="no-laps-note">Lap-by-lap timing isn't in the records before 1996, so this race has results only.</p>
-      </div>
-    </div>
-
-    <div class="panel" id="result-panel">
+    <div class="tab-card" data-tabs hidden>
+      <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Race data"></div></div>
+      <div class="tab-panes">
+    <section data-tab="Results" class="panel" id="result-panel">
       <div class="lap-top">
         <h2 class="panel-title">Results</h2>
         <div class="seg" role="group" aria-label="Session" id="result-seg" hidden></div>
@@ -197,6 +148,62 @@
         </table>
       </div>
       <ol class="sgrid" id="grid-view" data-per="10" hidden aria-label="Starting grid"></ol>
+    </section>
+    <section data-tab="Lap by lap" class="panel chart-panel" id="lap-panel" hidden>
+      <div class="lap-top">
+        <h2 class="panel-title">Lap by lap</h2>
+        <div class="seg" role="group" aria-label="Chart">
+          <button type="button" class="seg-btn on" aria-pressed="true" data-view="pos">Positions</button>
+          <button type="button" class="seg-btn" aria-pressed="false" data-view="gap">Gap to leader</button>
+          <button type="button" class="seg-btn" aria-pressed="false" data-view="time">Lap times</button>
+        </div>
+      </div>
+      <p class="panel-note" id="lap-note">Pick up to three drivers to follow. Hover the chart for every lap.</p>
+      <div class="pick-row" id="pick-row"></div>
+      <div class="chart lap-chart" id="lap-chart"></div>
+      <div class="lap-tip" id="lap-tip" hidden></div>
+    </section>
+    <section data-tab="Tyre strategy" class="panel" id="tyre-panel" hidden>
+      <h2 class="panel-title">Tyre strategy</h2>
+      <p class="panel-note" id="tyre-note">Each bar is one set of tyres, in finishing order.</p>
+      <div class="tyres" id="tyres"></div>
+      <div class="tyre-key" id="tyre-key"></div>
+    </section>
+      <section data-tab="Fastest pit stops" class="panel" id="pit-panel" hidden>
+        <h2 class="panel-title">Fastest pit stops</h2>
+        <p class="panel-note" id="pit-note">Time in the pit lane, entry to exit.</p>
+        <ol class="pits" id="pits"></ol>
+      </section>
+      </div>
+    </div>
+
+    <div class="panel" id="known-panel" hidden>
+      <h2 class="panel-title">What went on</h2>
+      <p class="panel-note">From race control and team radio.</p>
+      <ul class="known" id="known" data-per="8"></ul>
+    </div>
+
+    <div class="tab-card" data-tabs hidden>
+      <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Race story"></div></div>
+      <div class="tab-panes">
+    <section data-tab="How the race unfolded" class="panel" id="story-panel" hidden>
+      <h2 class="panel-title">How the race unfolded</h2>
+      <p class="panel-note">The moments that shaped the result, worked out from the lap times.</p>
+      <ol class="race-story" id="story" data-per="8"></ol>
+    </section>
+    <section data-tab="Stewards" class="panel" id="stewards-panel" hidden>
+      <h2 class="panel-title">Stewards</h2>
+      <p class="panel-note">Every summons, penalty and decision the FIA published for the weekend.</p>
+      <ul class="stewards" id="stewards" data-per="8"></ul>
+    </section>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="panel" id="no-laps" hidden>
+        <h2 class="panel-title">Lap data</h2>
+        <p class="panel-note" id="no-laps-note">Lap-by-lap timing isn't in the records before 1996, so this race has results only.</p>
+      </div>
     </div>
 
   </section>

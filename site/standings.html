@@ -92,7 +92,10 @@
       </div>
     </div>
   </section>
-  <section class="wrap block" id="battles" hidden>
+  <div class="wrap block tab-card" data-tabs hidden>
+    <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Season details"></div></div>
+    <div class="tab-panes">
+  <section id="battles" data-tab="Teammate battles" hidden>
     <div class="block-head">
       <h2>Teammate battles</h2>
       <span class="note mono">same car, who came out on top</span>
@@ -104,7 +107,7 @@
       </table>
     </div>
   </section>
-  <section class="wrap block" id="pitstops" hidden>
+  <section id="pitstops" data-tab="Pit stops" hidden>
     <div class="block-head">
       <h2>Pit stops</h2>
       <span class="note mono" id="ps-fastest"></span>
@@ -116,7 +119,7 @@
       </table>
     </div>
   </section>
-  <section class="wrap block" id="wrapped" hidden>
+  <section id="wrapped" data-tab="Season wrapped" hidden>
     <div class="block-head">
       <h2 id="wr-title">Season wrapped</h2>
       <span class="note mono">the season in numbers</span>
@@ -124,6 +127,8 @@
     <div class="wr-hero" id="w-hero"></div>
     <div class="wr-grid" id="w-cards" data-fill></div>
   </section>
+    </div>
+  </div>
 <!-- directory --><!-- /directory -->
 </main>
 
