@@ -1692,3 +1692,6 @@ td.pos { white-space: nowrap; }
 .ct-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
 .ct-card > span:not(.ct-mini) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 640px) { .ct-grid { grid-template-columns: 1fr; } }
+.tab-panes > [data-tab] > :is(.known, .stewards, .race-story) { flex: 1 0 auto; }
+.tab-panes > [data-tab] > :is(.known, .stewards) { align-content: stretch; }
+.tab-panes > [data-tab] > .race-story > li { flex: 1 0 auto; }
