@@ -262,9 +262,8 @@
   function showTitle() {
     const t = home.title;
     // once the season is run the champion is up top, no fight left to show
-    if (!t || t.finished) { placeCod(); return; }
+    if (!t || t.finished) return;
     $('title').hidden = false;
-    placeCod();
     const top3 = stake === 'top3';
     $('fight-name').textContent = top3 ? 'Top 3 fight' : 'Title fight';
     const left = t.racesLeft + (t.racesLeft === 1 ? ' race' : ' races') +
@@ -358,13 +357,5 @@
       el('span', { class: 'rl-gap mono' }, 'grade ' + d.grade),
       el('span'))));
     $('cod-home').hidden = false;
-    placeCod();
-  }
-
-  // with no title fight in the side column the car or driver card takes the full width below
-  function placeCod() {
-    const cod = $('cod-home'), wide = $('title').hidden;
-    cod.classList.toggle('home-wide', wide);
-    (wide ? document.querySelector('.home-grid') : document.querySelector('.home-main')).append(cod);
   }
 })();

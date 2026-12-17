@@ -1324,7 +1324,7 @@ nav a { padding: 8px 10px; }
   .rt-table .rt-sub { display: none; }
   .rt-line { width: 80px; }
 }
-.rt-range { display: block; font-size: 11px; color: var(--dim); margin-top: 3px; font-weight: 400; }
+.rt-range { display: block; white-space: nowrap; font-size: 11px; color: var(--dim); margin-top: 3px; font-weight: 400; }
 .rt-profile td.num { font-weight: 600; }
 .rt-profile td.pf-good { color: var(--text); background: color-mix(in srgb, var(--blood) 22%, transparent); }
 .rt-profile td.pf-weak { color: var(--dim); }
@@ -1624,12 +1624,6 @@ body > main { flex: 1 0 auto; }
 @media (prefers-reduced-motion: reduce) { .pgn, .pgp { animation: none; } }
 .at-list.at-facts li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; }
 .at-list.at-facts .at-team { display: block; font-family: var(--mono); }
-.home-grid > .home-wide { grid-column: 1 / -1; }
-@media (min-width: 761px) {
-  .home-wide .result-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .home-wide .rl-row { border-top: 0; }
-  .home-wide .rl-row + .rl-row { border-left: 1px solid var(--line); }
-}
 /* the standings table and its side column end level */
 .st-grid { align-items: stretch; }
 .st-grid > div:first-child { display: flex; flex-direction: column; min-width: 0; }
@@ -1649,3 +1643,5 @@ body > main { flex: 1 0 auto; }
 #duel-panel { display: flex; flex-direction: column; }
 #duels { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
 #duels > .mate:only-child { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
+/* numbers and short ranges never break mid-figure */
+td.num, th.num { white-space: nowrap; }
