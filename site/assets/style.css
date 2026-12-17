@@ -1679,7 +1679,7 @@ td.pos { white-space: nowrap; }
 /* shorter tabs stretch their rows to the card's height */
 .tab-panes > [data-tab] { display: flex; flex-direction: column; }
 .tab-panes > [data-tab] > .table-box:last-child,
-.tab-panes > [data-tab] > .table-box:has(+ .pager:last-child) { flex: 1 0 auto; }
+.tab-panes > [data-tab] > .table-box:has(+ .pager) { flex: 1 0 auto; }
 .tab-panes > [data-tab] > .table-box > table { height: 100%; }
 .tab-panes > [data-tab] > .table-box > table > thead tr { height: 1px; }
 @media (min-width: 981px) {
@@ -1695,3 +1695,8 @@ td.pos { white-space: nowrap; }
 .tab-panes > [data-tab] > :is(.known, .stewards, .race-story) { flex: 1 0 auto; }
 .tab-panes > [data-tab] > :is(.known, .stewards) { align-content: stretch; }
 .tab-panes > [data-tab] > .race-story > li { flex: 1 0 auto; }
+/* many tabs on a phone wrap to a second row, labels stay on one line */
+@media (max-width: 640px) {
+  .tab-seg { flex-wrap: wrap; }
+  .tab-seg .seg-btn { flex: 1 1 auto; white-space: nowrap; }
+}
