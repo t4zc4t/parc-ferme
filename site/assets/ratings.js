@@ -99,7 +99,7 @@
       ['Through the season', 'opt']]);
     $('cars').replaceChildren(...list.map(c => { const v = eng && views ? pick(c) : { eng: c.eng, rank: c.rank, low: c.engLow, high: c.engHigh, quali: c.quali, race: c.race, from: c.placeLow, to: c.placeHigh }; return el('tr', v.rank === 1 ? { class: 'rt-first' } : null,
       td(places(v.rank, v.from, v.to), 'num mono'),
-      td([team(c.id, c.team), el('span', { class: 'rt-sub' }, c.drivers.join(', '))]),
+      td([team(c.id, c.team), el('span', { class: 'rt-sub', title: c.drivers.join(', ') }, c.drivers.map(n => n.split(' ').slice(1).join(' ') || n).join(', '))]),
       ...(eng ? [td([gap(v.eng), v.low != null && v.eng > 0 ? el('span', { class: 'rt-range mono' }, Math.max(0, v.low).toFixed(2) + ' to ' + v.high.toFixed(2)) : null], 'num mono rt-hot')] : []),
       td(gap(v.quali), 'num mono' + (eng ? ' opt' : ' rt-hot')), td(gap(v.race), 'num mono' + (eng ? ' opt' : '')),
       ...(traps ? [td(trap(c), 'num mono opt')] : []),

@@ -224,8 +224,8 @@
       me.results != null ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, sign(me.results, 1)),
         el('span', null, 'places a race against an average driver in the ' + nth(me.carRank) + ' fastest car')) : null,
       flagged.length ? el('div', { class: 'cod-item' }, el('b', { class: 'cod-num' }, String(flagged.length)),
-        el('span', null, (flagged.length === 1 ? 'weekend' : 'weekends') + ' partly left out: ' +
-          flagged.map(f => f.race.replace(' Grand Prix', '') + ' (' + f.why + ')').join(', '))) : null].filter(Boolean));
+        el('span', { title: flagged.map(f => f.race + ' (' + f.why + ')').join(', ') }, (flagged.length === 1 ? 'weekend' : 'weekends') + ' partly left out: ' +
+          flagged.slice(0, 3).map(f => f.race.replace(' Grand Prix', '')).join(', ') + (flagged.length > 3 ? ' and ' + (flagged.length - 3) + ' more' : ''))) : null].filter(Boolean));
     $('cod-panel').hidden = false;
     const car = season.cars.find(c => c.id === me.teamId);
     const parts = [['s_high', 'High speed'], ['s_medium', 'Medium speed'], ['s_low', 'Low speed'], ['s_straight', 'Straights']]
