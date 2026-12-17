@@ -1710,4 +1710,5 @@ td.pos { white-space: nowrap; }
 .dcard-first + .dcard-name { margin-top: 0; }
 .dcard-team { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dcard-stats { flex-wrap: nowrap; gap: 10px; white-space: nowrap; }
-@media (min-width: 1181px) { #grid.grid-cards { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 981px) { #grid.grid-cards { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 981px) and (max-width: 1180px) { #grid .dcard { padding: 16px; } #grid .dcard-name { font-size: 20px; } #grid .dcard-num { font-size: 90px; } #grid .dcard-stats { gap: 14px; line-height: 1.25; } #grid .dcard-stats > span { display: flex; flex-direction: column; } }
