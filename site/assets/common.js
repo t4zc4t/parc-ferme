@@ -278,10 +278,12 @@ const PF = {
   }
 
   function show(list, at, step) {
-    // the last page shows the last full page's worth, so it is never half empty
-    const s = list._pg, all = items(list), from = Math.min(at * s.per, all.length - s.per);
+    // items spread evenly over the pages, so none repeats and no page is half empty
+    const s = list._pg, all = items(list), pages = Math.ceil(all.length / s.per);
+    const base = Math.floor(all.length / pages), extra = all.length % pages;
+    const from = at * base + Math.min(at, extra), size = base + (at < extra ? 1 : 0);
     all.forEach((n, i) => {
-      const on = i >= from && i < from + s.per;
+      const on = i >= from && i < from + size;
       n.classList.toggle('pg-off', !on);
       n.classList.remove('pgn', 'pgp');
       if (on && step && !still.matches) {
@@ -292,8 +294,8 @@ const PF = {
     });
     s.at = at;
     s.prev.disabled = at === 0;
-    s.next.disabled = from + s.per >= all.length;
-    s.now.textContent = (from + 1) + '–' + Math.min(all.length, from + s.per);
+    s.next.disabled = at >= pages - 1;
+    s.now.textContent = (from + 1) + '–' + (from + size);
     s.of.textContent = 'of ' + all.length;
     fill(list);
   }
