@@ -1688,3 +1688,7 @@ td.pos { white-space: nowrap; }
 }
 .dcard-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dcard-name.long { font-size: 18px; line-height: 27.6px; }
+/* circuit cards: three across so every line stays on one line */
+.ct-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.ct-card > span:not(.ct-mini) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 640px) { .ct-grid { grid-template-columns: 1fr; } }
