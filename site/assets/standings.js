@@ -118,7 +118,7 @@
     const score = p => el('span', { class: 'mono' }, el('b', null, p[0]), '–', p[1]);
     $('bt-body').replaceChildren(...list.map(b => el('tr', null,
       el('td', null, el('a', { href: '/teams/' + b.teamId }, b.team)),
-      el('td', null, PF.driverLink(b.a.id, b.a.name), el('span', { class: 'dim only-small' }, ' vs ' + b.b.name.split(' ').slice(-1))),
+      el('td', null, PF.driverLink(b.a.id, el('span', { class: 'only-big' }, b.a.name), el('span', { class: 'only-small' }, b.a.name.split(' ').slice(-1))), el('span', { class: 'dim only-small' }, ' vs ' + b.b.name.split(' ').slice(-1))),
       el('td', { class: 'opt' }, PF.driverLink(b.b.id, b.b.name)),
       hasQ ? el('td', null, score(b.quali)) : null,
       el('td', null, score(b.race)),
