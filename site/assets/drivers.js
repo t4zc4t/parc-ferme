@@ -32,14 +32,15 @@
       (!text || (d.name + ' ' + d.code).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(text)) &&
       (!team.value || d.team === team.value) && (!nat.value || d.nationality === nat.value)
     ).forEach(d => {
-      grid.append(el('a', { class: 'dcard', href: '/drivers/' + d.id },
+      grid.append(el('a', { class: 'dcard', href: '/drivers/' + d.id, 'aria-label': d.name },
         el('span', { class: 'dcard-num', 'aria-hidden': 'true' }, d.number || ''),
         el('span', { class: 'dcard-top' },
           el('span', { class: 'code' }, d.code),
           el('span', { class: 'dcard-pos' }, 'P' + d.pos + ', ' + d.points + ' pts')
         ),
-        el('span', { class: d.name.length > 18 ? 'dcard-name long' : 'dcard-name' }, d.name),
-        el('span', { class: 'dcard-team' }, d.team + (d.nationality ? ', ' + d.nationality : '')),
+        el('span', { class: 'dcard-first' }, d.name.split(' ').slice(0, -1).join(' ')),
+        el('span', { class: 'dcard-name' }, d.name.split(' ').slice(-1)[0]),
+        el('span', { class: 'dcard-team', title: d.nationality || '' }, d.team),
         el('span', { class: 'dcard-stats' },
           el('span', null, el('b', null, d.races), ' races'),
           el('span', null, el('b', null, d.wins), d.wins === 1 ? ' win' : ' wins'),

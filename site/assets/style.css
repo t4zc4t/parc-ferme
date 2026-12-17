@@ -1688,7 +1688,6 @@ td.pos { white-space: nowrap; }
   .st-side #leaders { flex: 1 0 auto; align-content: stretch; }
 }
 .dcard-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dcard-name.long { font-size: 18px; line-height: 27.6px; }
 /* circuit cards: three across so every line stays on one line */
 .ct-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
 .ct-card > span:not(.ct-mini) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -1706,3 +1705,9 @@ td.pos { white-space: nowrap; }
   .tab-panes > .tab-off { display: none; }
   .bt-table td { white-space: nowrap; }
 }
+/* driver cards: first name small, surname big, five a row so the grid has no gaps */
+.dcard-first { font-size: 13px; color: var(--soft); margin-top: 8px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.dcard-first + .dcard-name { margin-top: 0; }
+.dcard-team { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcard-stats { flex-wrap: nowrap; gap: 10px; white-space: nowrap; }
+@media (min-width: 1181px) { #grid.grid-cards { grid-template-columns: repeat(5, 1fr); } }
