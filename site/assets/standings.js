@@ -72,8 +72,8 @@
         w.teams ? ' ' + w.teams.name + ' took the constructors\' title.' : ''));
     const cards = [];
     if (w.decided) cards.push(w.decided.left
-      ? card('Settled', w.decided.left + (w.decided.left === 1 ? ' race' : ' races') + ' early', 'Out of reach after the ', race(y, w.decided.round, w.decided.name), '.')
-      : card('Settled', 'At the finale', 'Still open until the ', race(y, w.decided.round, w.decided.name), '.'));
+      ? card('Settled early', w.decided.left + (w.decided.left === 1 ? ' race' : ' races'), 'Out of reach after the ', race(y, w.decided.round, w.decided.name), '.')
+      : card('Settled at the', 'Finale', 'Still open until the ', race(y, w.decided.round, w.decided.name), '.'));
     cards.push(card('Different winners', String(w.winners), 'in ' + w.races + ' races, from ' + w.winnerTeams + (w.winnerTeams === 1 ? ' team.' : ' teams.')));
     const led = [...new Map(w.leaders.map(l => [l.id, l])).values()];
     cards.push(card('Lead changes', String(w.leadChanges), !w.leaders.length ? '' : w.leadChanges === 0 ? [who(w.leaders[0]), ' led from start to finish.']

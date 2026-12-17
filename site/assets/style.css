@@ -1669,3 +1669,10 @@ td.pos { white-space: nowrap; }
 #pits, #win-list { flex: 1 0 auto; }
 #pits { display: flex; flex-direction: column; }
 #pits > li { flex: 1 0 auto; }
+/* race facts size to their text, so none wraps while the rest sit on one line */
+@media (min-width: 641px) {
+  .facts { display: flex; flex-wrap: wrap; }
+  .facts > .fact { flex: 1 1 auto; }
+}
+.fact-v { white-space: nowrap; }
+.wr-big { white-space: nowrap; }
