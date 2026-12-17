@@ -55,7 +55,10 @@
     </div>
   </section>
 
-  <section class="wrap block">
+  <div class="wrap block tab-card" data-tabs>
+    <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Cars"></div></div>
+    <div class="tab-panes">
+  <section data-tab="Fastest cars">
     <div class="block-head">
       <h2 id="cars-title">The fastest cars</h2>
       <div class="rt-views" id="car-views" hidden>
@@ -73,12 +76,12 @@
     <div class="table-wrap panel">
       <table class="table rt-table">
         <thead id="cars-head"></thead>
-        <tbody id="cars"></tbody>
+        <tbody id="cars" data-per="12"></tbody>
       </table>
     </div>
   </section>
 
-  <section class="wrap block">
+  <section data-tab="What each car is made of">
     <div class="block-head">
       <h2>What each car is made of</h2>
       <span class="note mono">rank among the cars, 1 is best</span>
@@ -86,35 +89,42 @@
     <div class="table-wrap panel">
       <table class="table rt-table rt-profile">
         <thead id="profile-head"></thead>
-        <tbody id="profile"></tbody>
+        <tbody id="profile" data-per="12"></tbody>
       </table>
     </div>
   </section>
+    </div>
+  </div>
 
-  <section class="wrap block">
+  <div class="wrap block tab-card" data-tabs>
+    <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Drivers"></div></div>
+    <div class="tab-panes">
+  <section data-tab="Drivers against their car">
     <div class="block-head">
       <h2 id="drivers-title">Drivers against their car</h2>
     </div>
-    <div class="beaters" id="beaters"></div>
+    <div class="beaters" id="beaters" data-fill></div>
     <div class="table-wrap panel">
       <table class="table rt-table">
         <thead id="drivers-head"></thead>
-        <tbody id="drivers"></tbody>
+        <tbody id="drivers" data-per="12"></tbody>
       </table>
     </div>
   </section>
 
-  <section class="wrap block" id="flag-block" hidden>
+  <section id="flag-block" data-tab="Races partly left out" hidden>
     <div class="block-head">
       <h2>Races partly left out</h2>
     </div>
     <div class="table-wrap panel">
       <table class="table rt-table">
         <thead><tr><th>Driver</th><th>Race</th><th>What we know</th><th class="num">Against their usual</th></tr></thead>
-        <tbody id="flags"></tbody>
+        <tbody id="flags" data-per="16"></tbody>
       </table>
     </div>
   </section>
+    </div>
+  </div>
 
   <section class="wrap block">
     <p class="fine"><a class="text-link" href="https://github.com/t4zc4t/parc-ferme#car-or-driver" rel="noopener">How it's worked out</a></p>

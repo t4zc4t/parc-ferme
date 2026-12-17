@@ -95,15 +95,23 @@
     let w;
     try { w = await PF.json('/data/wrapped/' + year + '.json'); } catch (e) { return; }
     $('at-track').querySelector('.at-title').textContent = year + ' in numbers';
-    $('at-link').textContent = 'Season wrapped';
-    $('at-link').href = '/standings?y=' + year + '#wrapped';
-    const fact = (label, who, n) => el('li', null, el('span', { class: 'at-year' }, label), who ? el('a', { href: PF.driverHref(who.id) }, who.name) : el('span'), el('span', { class: 'at-team' }, n));
-    const lead = list => list && list[0];
-    $('at-list').replaceChildren(...[
-      lead(w.wins) && fact('Wins', lead(w.wins), lead(w.wins).n),
-      lead(w.poles) && fact('Poles', lead(w.poles), lead(w.poles).n),
-      lead(w.podiums) && fact('Podiums', lead(w.podiums), lead(w.podiums).n),
-    ].filter(Boolean));
+    // the season wrapped story sits right below, no link to it here
+    $('at-link').hidden = true;
+    // one row a driver: the champion's name is already the heading
+    const rows = new Map();
+    [['Wins', w.wins], ['Poles', w.poles], ['Podiums', w.podiums]].forEach(([label, list]) => {
+      const who = list && list[0];
+      if (!who) return;
+      const key = champ && who.id === champ.id ? label : who.id;
+      const row = rows.get(key) || rows.set(key, { who, labels: [], ns: [] }).get(key);
+      row.labels.push(label);
+      row.ns.push(who.n);
+    });
+    $('at-list').classList.add('at-facts');
+    $('at-list').replaceChildren(...[...rows.values()].map(({ who, labels, ns }) => el('li', null,
+      el('span', { class: 'at-year' }, labels.map((l, i) => i ? l.toLowerCase() : l).join(', ')),
+      champ && who.id === champ.id ? el('span', null, 'Champion') : el('a', { href: PF.driverHref(who.id) }, who.name),
+      el('span', { class: 'at-team' }, ns.join(', ')))));
     $('at-shape').hidden = true;
     $('at-note').textContent = [w.winners ? w.winners + ' different winners' : null,
       w.leadChanges != null ? w.leadChanges + (w.leadChanges === 1 ? ' change' : ' changes') + ' of leader' : null,
@@ -314,7 +322,7 @@
 
     body.textContent = '';
     // the top of the order here, the whole table is one click away
-    rows.slice(0, 12).forEach((r, i) => {
+    rows.slice(0, 10).forEach((r, i) => {
       const cells = which === 'teams'
         ? [el('td', { class: 'driver' }, r.team)]
         : [el('td', { class: 'driver' }, driverLink(r.id, el('span', { class: 'code mono' }, r.code), ...PF.name(r.driver))),

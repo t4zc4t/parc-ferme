@@ -60,24 +60,28 @@
     $('wrapped').hidden = false;
     $('wr-title').textContent = y + ' wrapped';
     const c = w.champion;
+    // counts the champion led go in the hero line, so their name shows once
+    const mine = [['wins', w.wins], ['poles', w.poles], ['podiums', w.podiums]].filter(([, l]) => l[0] && l[0].id === c.id);
+    const most = mine.map(([k, l]) => k === 'wins' ? k : k + ' (' + l[0].n + ')');
     $('w-hero').replaceChildren(
       el('span', { class: 'wr-label' }, y + ' world champion'),
       el('span', { class: 'wr-champ' }, who(c)),
       el('p', { class: 'wr-note' }, c.pts + ' points and ' + c.wins + (c.wins === 1 ? ' win' : ' wins') +
         (w.runnerUp ? ', ' + w.runnerUp.gap + ' clear of ' : ''), w.runnerUp ? who(w.runnerUp) : '', '.',
+        most.length ? ' The most ' + PF.listJoin(most) + ' of anyone.' : '',
         w.teams ? ' ' + w.teams.name + ' took the constructors\' title.' : ''));
     const cards = [];
     if (w.decided) cards.push(w.decided.left
-      ? card('Settled', w.decided.left + (w.decided.left === 1 ? ' race' : ' races') + ' early', 'Out of reach after the ', race(y, w.decided.round, w.decided.name), '.')
-      : card('Settled', 'At the finale', 'Still open until the ', race(y, w.decided.round, w.decided.name), '.'));
+      ? card('Settled early', w.decided.left + (w.decided.left === 1 ? ' race' : ' races'), 'Out of reach after the ', race(y, w.decided.round, w.decided.name), '.')
+      : card('Settled at the', 'Finale', 'Still open until the ', race(y, w.decided.round, w.decided.name), '.'));
     cards.push(card('Different winners', String(w.winners), 'in ' + w.races + ' races, from ' + w.winnerTeams + (w.winnerTeams === 1 ? ' team.' : ' teams.')));
     const led = [...new Map(w.leaders.map(l => [l.id, l])).values()];
     cards.push(card('Lead changes', String(w.leadChanges), !w.leaders.length ? '' : w.leadChanges === 0 ? [who(w.leaders[0]), ' led from start to finish.']
       : w.leaders.length <= 3 ? ['Led by ', w.leaders.map((l, i) => [i ? ', then ' : '', who(l), ' after the ', race(y, l.round, l.race)]), '.']
       : ['The lead swapped between ', led.map((l, i) => [i ? (i === led.length - 1 ? ' and ' : ', ') : '', who(l)]), ', last changing hands at the ', race(y, w.leaders[w.leaders.length - 1].round, w.leaders[w.leaders.length - 1].race), '.']));
-    if (w.wins[0]) cards.push(card('Most wins', String(w.wins[0].n), who(w.wins[0]), w.wins[1] ? ', ahead of ' + w.wins[1].name + ' (' + w.wins[1].n + ').' : '.'));
-    if (w.poles[0]) cards.push(card('Most poles', String(w.poles[0].n), who(w.poles[0]), '.'));
-    if (w.podiums[0]) cards.push(card('Most podiums', String(w.podiums[0].n), who(w.podiums[0]), '.'));
+    if (w.wins[0] && w.wins[0].id !== c.id) cards.push(card('Most wins', String(w.wins[0].n), who(w.wins[0]), w.wins[1] ? ', ahead of ' + w.wins[1].name + ' (' + w.wins[1].n + ').' : '.'));
+    if (w.poles[0] && w.poles[0].id !== c.id) cards.push(card('Most poles', String(w.poles[0].n), who(w.poles[0]), '.'));
+    if (w.podiums[0] && w.podiums[0].id !== c.id) cards.push(card('Most podiums', String(w.podiums[0].n), who(w.podiums[0]), '.'));
     if (w.closest) cards.push(card('Closest finish', w.closest.gap.toFixed(3) + 's', who(w.closest.winner), ' beat ', who(w.closest), ' at the ', race(y, w.closest.round, w.closest.race), '.'));
     if (w.climb) cards.push(card('Biggest climb', '+' + w.climb.places, who(w.climb), ' went from P' + w.climb.from + ' to P' + w.climb.to + ' at the ', race(y, w.climb.round, w.climb.race), '.'));
     if (w.battle) cards.push(card('Qualifying battle', w.battle.a.n + '–' + w.battle.b.n, who(w.battle.a), ' against team mate ', who(w.battle.b), ', the most one-sided of the year.'));
@@ -114,7 +118,7 @@
     const score = p => el('span', { class: 'mono' }, el('b', null, p[0]), '–', p[1]);
     $('bt-body').replaceChildren(...list.map(b => el('tr', null,
       el('td', null, el('a', { href: '/teams/' + b.teamId }, b.team)),
-      el('td', null, PF.driverLink(b.a.id, b.a.name), el('span', { class: 'dim only-small' }, ' vs ' + b.b.name.split(' ').slice(-1))),
+      el('td', null, PF.driverLink(b.a.id, el('span', { class: 'only-big' }, b.a.name), el('span', { class: 'only-small' }, b.a.name.split(' ').slice(-1))), el('span', { class: 'dim only-small' }, ' vs ' + b.b.name.split(' ').slice(-1))),
       el('td', { class: 'opt' }, PF.driverLink(b.b.id, b.b.name)),
       hasQ ? el('td', null, score(b.quali)) : null,
       el('td', null, score(b.race)),
@@ -273,15 +277,25 @@
       ['Wins', 'wins'], ['Podiums', 'podiums'], ['Poles', 'poles'], ['Fastest laps', 'fastest'],
       ['Points finishes', 'scored'], ['Retirements', 'dnfs'],
     ];
-    $('leaders').replaceChildren(...stats.map(([label, key]) => {
+    // a driver leading several counts gets one card, not their name on each
+    const cards = new Map();
+    stats.forEach(([label, key]) => {
       const best = Math.max(...ds.map(x => x[key]));
-      if (!best) return null;
+      if (!best) return;
       const top = ds.filter(x => x[key] === best);
-      return el('div', { class: 'leader' },
-        el('span', { class: 'leader-label' }, label),
-        el('span', { class: 'leader-val num-font' }, best),
-        el('span', { class: 'leader-who' }, top.length > 2 ? top.length + ' drivers' : top.map(x => x.name).join(' and ')));
-    }).filter(Boolean));
+      const who = top.length > 2 ? top.length + ' drivers' : top.map(x => x.name).join(' and ');
+      const c = cards.get(who) || cards.set(who, []).get(who);
+      c.push([label, best]);
+    });
+    const all = [...cards].sort((a, b) => b[1].length - a[1].length);
+    $('leaders').replaceChildren(...all.map(([who, list]) => list.length > 1
+      ? el('div', { class: 'leader leader-wide' }, el('span', { class: 'leader-who' }, who),
+        el('div', { class: 'leader-stats' }, ...list.map(([l, v]) => el('span', { class: 'leader-stat' },
+          el('span', { class: 'leader-label' }, l), el('span', { class: 'leader-val num-font' }, v)))))
+      : el('div', { class: 'leader' },
+        el('span', { class: 'leader-label' }, list[0][0]),
+        el('span', { class: 'leader-val num-font' }, list[0][1]),
+        el('span', { class: 'leader-who' }, who))));
     $('leaders-note').textContent = data.complete ? 'Across the whole season.' : 'Across the season so far.';
   }
 })();

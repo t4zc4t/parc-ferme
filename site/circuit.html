@@ -46,18 +46,22 @@
   </section>
   <section class="wrap block ct-top">
     <div class="panel ct-shape-panel" id="c-shape-panel" hidden><div class="ct-shape" id="c-shape"></div><p class="panel-note" id="c-shape-note"></p></div>
-    <div class="ct-tiles" id="c-tiles"></div>
+    <div class="ct-tiles" id="c-tiles" data-fill></div>
   </section>
-  <section class="wrap block ct-cols">
-    <div class="panel"><h2 class="panel-title">Most wins</h2><ol class="rank-list" id="c-drivers"></ol></div>
-    <div class="panel"><h2 class="panel-title">Most poles</h2><ol class="rank-list" id="c-poles"></ol></div>
-    <div class="panel"><h2 class="panel-title">Winning teams</h2><ol class="rank-list" id="c-teams"></ol></div>
+  <section class="wrap block">
+    <div class="panel" id="c-rank-panel">
+      <div class="lap-top">
+        <h2 class="panel-title">Most here</h2>
+        <div class="seg" role="group" aria-label="Most here" id="c-seg"></div>
+      </div>
+      <ol class="rank-list ct-rank" id="c-rank" data-per="8"></ol>
+    </div>
   </section>
   <section class="wrap block">
     <div class="panel">
       <h2 class="panel-title">Every race here</h2>
       <div class="table-box"><table><thead><tr><th scope="col">Year</th><th scope="col">Winner</th><th scope="col" class="opt">Team</th><th scope="col" class="opt">Pole</th></tr></thead>
-      <tbody id="c-races"></tbody></table></div>
+      <tbody id="c-races" data-per="10"></tbody></table></div>
     </div>
   </section>
 </main>

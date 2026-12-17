@@ -74,11 +74,11 @@
         <div class="table-box">
           <table>
             <thead><tr id="st-head"></tr></thead>
-            <tbody id="st-body"><tr class="empty"><td colspan="6">Loading standings.</td></tr></tbody>
+            <tbody id="st-body" data-per="14"><tr class="empty"><td colspan="6">Loading standings.</td></tr></tbody>
           </table>
         </div>
       </div>
-      <div class="st-side" data-stick>
+      <div class="st-side">
         <div class="panel st-chart-panel">
           <h2 class="panel-title">Points race</h2>
           <p class="panel-note" id="chart-note">The top six, click a row in the table to add or remove someone.</p>
@@ -87,12 +87,15 @@
         <div class="panel">
           <h2 class="panel-title">Season leaders</h2>
           <p class="panel-note" id="leaders-note">Up to the round picked.</p>
-          <div class="leaders" id="leaders"></div>
+          <div class="leaders" id="leaders" data-fill></div>
         </div>
       </div>
     </div>
   </section>
-  <section class="wrap block" id="battles" hidden>
+  <div class="wrap block tab-card" data-tabs hidden>
+    <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Season details"></div></div>
+    <div class="tab-panes">
+  <section id="battles" data-tab="Teammate battles" hidden>
     <div class="block-head">
       <h2>Teammate battles</h2>
       <span class="note mono">same car, who came out on top</span>
@@ -100,11 +103,11 @@
     <div class="table-box">
       <table class="table bt-table">
         <thead><tr><th>Team</th><th>Ahead</th><th class="opt">Behind</th><th>Qualifying</th><th>Race</th><th class="num opt" title="points scored in the rounds they raced together, sprints included">Points</th><th class="num opt" title="the typical gap on a qualifying lap, from the last session both set a time in">Quali gap</th></tr></thead>
-        <tbody id="bt-body"></tbody>
+        <tbody id="bt-body" data-per="12"></tbody>
       </table>
     </div>
   </section>
-  <section class="wrap block" id="pitstops" hidden>
+  <section id="pitstops" data-tab="Pit stops" hidden>
     <div class="block-head">
       <h2>Pit stops</h2>
       <span class="note mono" id="ps-fastest"></span>
@@ -112,18 +115,20 @@
     <div class="table-box">
       <table class="table ps-table">
         <thead><tr><th class="num">#</th><th>Team</th><th class="num" title="the middle stop, time stopped in the box">Typical stop</th><th class="num" title="official fastest stop, DHL">Fastest</th><th class="num" title="races with the official fastest stop">DHL awards</th><th class="num opt" title="stops under 2.5 s">Under 2.5s</th><th class="num opt" title="stops over 6 s">Problems</th><th class="num opt">Stops</th></tr></thead>
-        <tbody id="ps-body"></tbody>
+        <tbody id="ps-body" data-per="12"></tbody>
       </table>
     </div>
   </section>
-  <section class="wrap block" id="wrapped" hidden>
+  <section id="wrapped" data-tab="Season wrapped" hidden>
     <div class="block-head">
       <h2 id="wr-title">Season wrapped</h2>
       <span class="note mono">the season in numbers</span>
     </div>
     <div class="wr-hero" id="w-hero"></div>
-    <div class="wr-grid" id="w-cards"></div>
+    <div class="wr-grid" id="w-cards" data-fill></div>
   </section>
+    </div>
+  </div>
 <!-- directory --><!-- /directory -->
 </main>
 

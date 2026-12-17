@@ -249,3 +249,153 @@ const PF = {
     }
   });
 })();
+
+// long lists turn pages in place instead of growing the page: the box keeps the
+// height of its first page, and the last card of a row stretches over any gap
+(function () {
+  const { el } = PF;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const icon = d => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+    return svg;
+  };
+  const items = list => [...list.children].filter(n => !n.hidden);
+
+  function fill(list) {
+    if (!('fill' in list.dataset)) return;
+    [...list.children].forEach(n => { n.style.gridColumn = ''; });
+    const shown = items(list).filter(n => !n.classList.contains('pg-off'));
+    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
+    // a card that already spans the row starts the count again
+    const wide = shown.map(n => n.classList.contains('leader-wide')).lastIndexOf(true);
+    const left = (shown.length - wide - 1) % cols;
+    if (cols > 1 && left) shown[shown.length - 1].style.gridColumn = 'span ' + (cols - left + 1);
+  }
+
+  function show(list, at, step) {
+    // items spread evenly over the pages, so none repeats and no page is half empty
+    const s = list._pg, all = items(list), pages = Math.ceil(all.length / s.per);
+    const base = Math.floor(all.length / pages), extra = all.length % pages;
+    const from = at * base + Math.min(at, extra), size = base + (at < extra ? 1 : 0);
+    all.forEach((n, i) => {
+      const on = i >= from && i < from + size;
+      n.classList.toggle('pg-off', !on);
+      n.classList.remove('pgn', 'pgp');
+      if (on && step && !still.matches) {
+        n.style.setProperty('--k', i - from);
+        void n.offsetWidth;
+        n.classList.add(step > 0 ? 'pgn' : 'pgp');
+      }
+    });
+    s.at = at;
+    s.prev.disabled = at === 0;
+    s.next.disabled = at >= pages - 1;
+    s.now.textContent = (from + 1) + '–' + (from + size);
+    s.of.textContent = 'of ' + all.length;
+    fill(list);
+  }
+
+  function page(list, per) {
+    const box = list.closest('.table-box') || (list.tagName === 'TBODY' && list.closest('table')) || list;
+    const all = items(list);
+    const old = list._pg;
+    let pg = old && old.pg.isConnected ? old.pg : null;
+    // same rows redrawn (a row picked, a round moved) stays on its page
+    const keep = old && old.total === all.length && old.per === per;
+    if (!keep) box.style.minHeight = '';
+    [...list.children].forEach(n => n.classList.remove('pg-off', 'pgn', 'pgp'));
+    if (all.length <= per) {
+      if (pg) pg.remove();
+      list._pg = null;
+      fill(list);
+      return;
+    }
+    if (!pg) {
+      const btn = (step, label, d) => el('button', { type: 'button', 'data-step': step, 'aria-label': label }, icon(d));
+      pg = el('div', { class: 'pager' }, btn(-1, 'Previous', 'M10 3 5 8l5 5'),
+        el('span', { class: 'pg-at' }), el('span', { class: 'pg-of' }), btn(1, 'Next', 'm6 3 5 5-5 5'));
+      pg.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        const s = list._pg;
+        if (!b || !s) return;
+        // the first page sets the height, a short last page never shrinks the card
+        if (!box.style.minHeight) box.style.minHeight = box.offsetHeight + 'px';
+        show(list, s.at + +b.dataset.step, +b.dataset.step);
+      });
+      box.after(pg);
+    }
+    const [prev, now, of, next] = pg.children;
+    list._pg = { per, pg, prev, now, of, next, total: all.length, at: 0 };
+    show(list, keep ? Math.min(old.at, Math.ceil(all.length / per) - 1) : 0, 0);
+  }
+
+  function watch(list) {
+    if (list._watched) return;
+    list._watched = true;
+    const run = () => page(list, +(small.matches && list.dataset.perSm || list.dataset.per) || Infinity);
+    // rows filtered with hidden count as a change too
+    new MutationObserver(recs => { if (recs.some(r => r.type === 'childList' ? r.target === list : r.target.parentNode === list)) run(); })
+      .observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    run();
+  }
+  PF.paged = watch;
+  const small = matchMedia('(max-width: 640px)');
+  small.addEventListener('change', () => document.querySelectorAll('[data-per-sm]').forEach(n => n._pg !== undefined && page(n, +(small.matches && n.dataset.perSm || n.dataset.per) || Infinity)));
+
+  const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn();
+  ready(() => document.querySelectorAll('[data-per], [data-fill]').forEach(watch));
+  let t;
+  window.addEventListener('resize', () => {
+    clearTimeout(t);
+    t = setTimeout(() => document.querySelectorAll('[data-fill]').forEach(fill), 120);
+  });
+})();
+
+// tab cards: sibling sections share one card, one tab each, the card stays as tall as its tallest tab
+(function () {
+  function setup(card) {
+    const seg = card.querySelector('.tab-seg');
+    const panes = [...card.querySelectorAll('.tab-panes > [data-tab]')];
+    let cur = null;
+    const btns = panes.map(p => {
+      const b = PF.el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'false' }, p.dataset.tab);
+      b.addEventListener('click', () => show(p));
+      seg.append(b);
+      return b;
+    });
+    function show(p) {
+      cur = p;
+      panes.forEach((q, i) => {
+        q.classList.toggle('tab-off', q !== p);
+        btns[i].classList.toggle('on', q === p);
+        btns[i].setAttribute('aria-pressed', String(q === p));
+      });
+    }
+    function sync() {
+      panes.forEach((q, i) => { if (btns[i].hidden !== q.hidden) btns[i].hidden = q.hidden; });
+      const none = panes.every(q => q.hidden);
+      if (card.hidden !== none) card.hidden = none;
+      if (!cur || cur.hidden) { const first = panes.find(q => !q.hidden); if (first) show(first); }
+    }
+    const mo = new MutationObserver(sync);
+    panes.forEach(q => mo.observe(q, { attributes: true, attributeFilter: ['hidden'] }));
+    sync();
+    // a link to a section inside the card opens its tab
+    function fromHash() {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const target = id && document.getElementById(id);
+      const p = target && panes.find(q => q.contains(target));
+      if (p) { show(p); if (!card.hidden) card.scrollIntoView(); }
+    }
+    window.addEventListener('hashchange', fromHash);
+    const once = new MutationObserver(() => { if (!card.hidden) { once.disconnect(); fromHash(); } });
+    card.hidden ? once.observe(card, { attributes: true, attributeFilter: ['hidden'] }) : fromHash();
+  }
+  const go = () => document.querySelectorAll('[data-tabs]').forEach(setup);
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();
