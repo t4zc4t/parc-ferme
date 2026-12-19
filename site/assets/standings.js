@@ -261,9 +261,8 @@
     ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });
     ends.forEach(e => svg.append(s('text', { x: W - R + 6, y: e.y + 4, class: 'end-label', fill: e.c }, e.text)));
     $('st-chart').replaceChildren(svg);
-    $('chart-note').textContent = rows.length
-      ? 'Running points, the line marks round ' + data.rounds[round - 1].round + '. Click rows in the table to add or remove.'
-      : 'Click rows in the table to draw their points.';
+    $('chart-note').textContent = rows.length ? '' : 'Pick rows in the table';
+    $('chart-note').hidden = !!rows.length;
   }
 
   function niceStep(max) {

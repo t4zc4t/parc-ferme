@@ -110,12 +110,16 @@
   $('fact-next').addEventListener('click', fact);
   fact();
 
-  // ---- on this day ----
+  // ---- on this day, or the next date that had a race ----
   const now = new Date();
-  const key = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-  const today = days.days[key] || [];
-  const dayName = now.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-  $('day-note').textContent = today.length ? 'Races run on ' + dayName + ' over the years.' : 'No championship race has been run on ' + dayName + ' yet.';
+  const keyOf = d => String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let day = new Date(now), today = [];
+  for (let i = 0; i < 366 && !today.length; i++) {
+    day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    today = days.days[keyOf(day)] || [];
+  }
+  const sameDay = keyOf(day) === keyOf(now);
+  $('day-title').textContent = sameDay ? 'On this day' : day.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
   $('day-list').replaceChildren(...today.slice(0, 4).map(x => el('li', null,
     el('span', { class: 'tv-year num-font' }, x.year), el('a', { href: x.link }, x.text))));
 })();

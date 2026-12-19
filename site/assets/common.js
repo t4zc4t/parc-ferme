@@ -79,8 +79,8 @@ const PF = {
     if (!node) return;
     try {
       const meta = await PF.json('/data/meta.json');
-      node.textContent = 'Data from Jolpica and OpenF1, updated ' + PF.dayTime(meta.updated);
-    } catch (e) { /* keep the plain credit */ }
+      node.textContent = 'Updated ' + PF.dayTime(meta.updated);
+    } catch (e) { /* leave it empty */ }
   },
 
   dayTime(iso) {
@@ -398,4 +398,108 @@ const PF = {
   }
   const go = () => document.querySelectorAll('[data-tabs]').forEach(setup);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();
+
+// dropdowns: every <select> gets our own picker on top, the select stays underneath so page code keeps working
+(() => {
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function build(sel) {
+    if (sel.dataset.xsel) return;
+    sel.dataset.xsel = '1';
+    const wrap = PF.el('div', { class: 'xsel' });
+    const btn = PF.el('button', { type: 'button', class: ('xsel-btn ' + sel.className).trim(), 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': sel.getAttribute('aria-label') || '' },
+      PF.el('span', { class: 'xsel-val' }), PF.el('span', { class: 'xsel-car', 'aria-hidden': 'true' }));
+    const menu = PF.el('div', { class: 'xsel-menu', role: 'listbox', hidden: '' });
+    const find = PF.el('input', { class: 'xsel-find', type: 'search', placeholder: 'Search', 'aria-label': 'Search', autocomplete: 'off', spellcheck: 'false' });
+    const list = PF.el('div', { class: 'xsel-list' });
+    menu.append(find, list);
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.append(sel, btn, menu);
+    sel.classList.add('xsel-native');
+    sel.tabIndex = -1;
+    let items = [], at = -1;
+    const label = () => { const o = sel.options[sel.selectedIndex]; btn.querySelector('.xsel-val').textContent = o ? o.textContent : ''; btn.disabled = sel.disabled || !sel.options.length; };
+    function render(q) {
+      const want = norm(q);
+      list.replaceChildren();
+      items = [...sel.options].filter(o => !o.hidden && (!want || norm(o.textContent).includes(want))).map(o => {
+        const it = PF.el('div', { class: 'xsel-o' + (o.selected ? ' on' : ''), role: 'option', 'aria-selected': String(o.selected), 'data-v': o.value }, o.textContent);
+        list.append(it);
+        return it;
+      });
+      if (!items.length) list.append(PF.el('div', { class: 'xsel-none' }, 'Nothing found'));
+      at = Math.max(0, items.findIndex(i => i.classList.contains('on')));
+      mark();
+    }
+    const mark = () => items.forEach((it, i) => {
+      it.classList.toggle('act', i === at);
+      if (i !== at) return;
+      if (it.offsetTop < list.scrollTop) list.scrollTop = it.offsetTop;
+      else if (it.offsetTop + it.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = it.offsetTop + it.offsetHeight - list.clientHeight;
+    });
+    function open(on) {
+      menu.hidden = !on;
+      btn.setAttribute('aria-expanded', String(on));
+      wrap.classList.toggle('open', on);
+      if (on) {
+        find.value = '';
+        find.hidden = sel.options.length < 9;
+        render('');
+        (find.hidden ? btn : find).focus();
+      }
+    }
+    function pick(v) {
+      open(false);
+      btn.focus();
+      if (sel.value === v) return;
+      sel.value = v;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      label();
+    }
+    btn.addEventListener('click', () => open(menu.hidden));
+    list.addEventListener('click', e => { const it = e.target.closest('.xsel-o'); if (it) pick(it.dataset.v); });
+    find.addEventListener('input', () => render(find.value));
+    wrap.addEventListener('keydown', e => {
+      if (menu.hidden) {
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key) && e.target === btn) { e.preventDefault(); open(true); }
+        return;
+      }
+      if (e.key === 'Escape') { e.preventDefault(); open(false); btn.focus(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = Math.min(items.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1))); mark(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (items[at]) pick(items[at].dataset.v); }
+      else if (e.key === 'Tab') open(false);
+      else if (find.hidden && e.key.length === 1) {
+        const i = items.findIndex(it => norm(it.textContent).startsWith(norm(e.key)));
+        if (i >= 0) { at = i; mark(); }
+      }
+    });
+    document.addEventListener('click', e => { if (!wrap.contains(e.target)) open(false); });
+    // page code fills or changes the select later: keep the button in step
+    new MutationObserver(label).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    sel.addEventListener('change', label);
+    // a value set from code (season arrows, links) shows too
+    const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', { configurable: true, get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); label(); } });
+    label();
+  }
+  const go = () => {
+    document.querySelectorAll('select').forEach(build);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches('select')) build(n); else n.querySelectorAll?.('select').forEach(build);
+    }))).observe(document.body, { childList: true, subtree: true });
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();
+
+// no right click or dev tools keys outside fields, and a warning for anyone told to paste code into the console
+(() => {
+  const field = t => t && t.closest && t.closest('input, textarea, [contenteditable="true"]');
+  document.addEventListener('contextmenu', e => { if (!field(e.target)) e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    const k = (e.key || '').toLowerCase(), cs = (e.ctrlKey || e.metaKey) && e.shiftKey;
+    if (e.key === 'F12' || (cs && ['i', 'j', 'c', 'k'].includes(k)) || ((e.ctrlKey || e.metaKey) && !e.shiftKey && ['u', 's'].includes(k) && !field(e.target))) e.preventDefault();
+  });
+  console.log('%cStop', 'color:#C8283C;font:700 40px sans-serif');
+  console.log('%cPasting code here can hand your browser to someone else. If someone told you to paste something here, it is a scam.', 'font:15px sans-serif');
 })();

@@ -79,7 +79,6 @@ header, main, footer { position: relative; z-index: 1; }
 .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 24px; padding-top: 14px; padding-bottom: 14px; }
 .brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
 .brand-name { font-family: var(--display); font-size: 22px; }
-.brand-jp { font-size: 11px; color: var(--pink); }
 nav { display: flex; flex-wrap: wrap; gap: 0 4px; font-size: 15px; font-weight: 500; }
 nav a { padding: 8px 12px; border-radius: var(--radius); color: var(--soft); transition: color .15s, background .15s; }
 nav a:hover { color: var(--text); background: var(--panel-2); }
@@ -1199,23 +1198,14 @@ main::before {
 .dcard, .ct-card, .wr-card, .race-card, .battle, .tv-card { box-shadow: inset 4px 0 0 var(--blood); }
 .dcard:hover, .ct-card:hover, .race-card:hover { box-shadow: inset 4px 0 0 var(--pink), 0 10px 30px -18px var(--moon-glow); }
 
-/* the katakana under the name becomes a red seal */
-.brand-jp {
-  display: inline-block; padding: 2px 7px 3px; border-radius: 3px;
-  background: var(--blood); color: #F4EDE2; font-weight: 700; letter-spacing: .08em;
-  transform: rotate(-4deg); box-shadow: 0 2px 0 rgba(0,0,0,.25);
-}
-
 /* bone white numbers, red for the leader */
 .tile-value { color: var(--text); }
 .wr-hero { background: radial-gradient(circle at 88% 30%, color-mix(in srgb, var(--blood) 30%, transparent), transparent 55%), var(--panel); box-shadow: inset 4px 0 0 var(--blood); }
 
 @media (max-width: 640px) {
   main::before { width: 220px; height: 220px; top: -30px; right: -90px; opacity: .55; }
-  .brand-jp { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { main::before { animation: none; } }
-.brand-jp { font-size: 10px; letter-spacing: .04em; padding: 2px 6px; }
 .brand { gap: 10px; }
 nav a { padding: 8px 10px; }
 :root[data-theme="agency"] main::before { opacity: .42; }
@@ -1712,3 +1702,24 @@ td.pos { white-space: nowrap; }
 .dcard-stats { flex-wrap: nowrap; gap: 10px; white-space: nowrap; }
 @media (min-width: 981px) { #grid.grid-cards { grid-template-columns: repeat(5, 1fr); } }
 @media (min-width: 981px) and (max-width: 1180px) { #grid .dcard { padding: 16px; } #grid .dcard-name { font-size: 20px; } #grid .dcard-num { font-size: 90px; } #grid .dcard-stats { gap: 14px; line-height: 1.25; } #grid .dcard-stats > span { display: flex; flex-direction: column; } }
+
+/* dropdowns */
+.xsel { position: relative; display: inline-flex; }
+.xsel-native { position: absolute; inset: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.xsel-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; }
+.xsel-btn:disabled { opacity: .5; cursor: default; }
+.xsel-val { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xsel-car { flex: none; width: 8px; height: 8px; margin-top: -4px; border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim); transform: rotate(45deg); transition: transform .15s; }
+.xsel.open .xsel-car { transform: rotate(225deg); margin-top: 4px; }
+.xsel-menu { position: absolute; z-index: 30; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: min(360px, 90vw); margin-top: 6px; background: var(--panel-2); border: 1px solid var(--line-2); border-top: 2px solid var(--amber); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.xsel-find { display: block; width: calc(100% - 16px); margin: 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--panel); border: 1px solid var(--line-2); min-height: 36px; padding: 0 10px; }
+.xsel-find:focus { outline: 2px solid var(--amber); outline-offset: -1px; }
+.xsel-list { max-height: 320px; overflow-y: auto; padding: 6px 0; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.xsel-o { display: flex; align-items: center; min-height: 40px; padding: 0 16px; font-size: 15px; color: var(--soft); cursor: pointer; border-left: 3px solid transparent; white-space: nowrap; }
+.xsel-o:hover, .xsel-o.act { background: color-mix(in srgb, var(--amber) 10%, transparent); color: var(--text); }
+.xsel-o.on { color: var(--amber); font-weight: 600; border-left-color: var(--amber); }
+.xsel-none { padding: 10px 16px; font-size: 14px; color: var(--dim); }
+
+.replay-pickers .xsel { min-width: 180px; }
+.replay-pickers .xsel .pick-sel { width: 100%; }
+@media (max-width: 700px) { .replay-pickers .xsel { min-width: 0; flex: 1 1 40%; } }
