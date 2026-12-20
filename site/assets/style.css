@@ -1643,7 +1643,9 @@ td.num, th.num { white-space: nowrap; }
 .tab-card > .block-head { margin-bottom: 14px; }
 .tab-panes { display: grid; }
 .tab-panes > [data-tab] { grid-area: 1 / 1; min-width: 0; }
-.tab-panes > .tab-off { visibility: hidden; pointer-events: none; }
+.tab-panes { position: relative; }
+/* a hidden tab keeps its width for charts but takes no height, so the card fits the open tab */
+.tab-panes > .tab-off { visibility: hidden; pointer-events: none; position: absolute; top: 0; left: 0; right: 0; height: 0; overflow: hidden; }
 .tab-panes > [data-tab] > .block-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tab-panes > [data-tab] > .block-head:not(:has(> :not(h2))) { display: none; }
 .tab-panes > [data-tab] > .panel-title:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1652,11 +1654,6 @@ td.pos { white-space: nowrap; }
 .tab-panes > [data-tab] > .lap-top > .panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tab-panes > [data-tab] > .lap-top:not(:has(> :not(.panel-title):not([hidden]))) { display: none; }
 .block > .tab-card:not(.block) { margin-bottom: var(--gap); }
-/* a short list in a tab spreads its rows over the card */
-#pit-panel, #wins-block, #flag-block { display: flex; flex-direction: column; }
-#pits, #win-list { flex: 1 0 auto; }
-#pits { display: flex; flex-direction: column; }
-#pits > li { flex: 1 0 auto; }
 /* race facts size to their text, so none wraps while the rest sit on one line */
 @media (min-width: 641px) {
   .facts { display: flex; flex-wrap: wrap; }
@@ -1664,12 +1661,7 @@ td.pos { white-space: nowrap; }
 }
 .fact-v { white-space: nowrap; }
 .wr-big { white-space: nowrap; }
-/* shorter tabs stretch their rows to the card's height */
 .tab-panes > [data-tab] { display: flex; flex-direction: column; }
-.tab-panes > [data-tab] > .table-box:last-child,
-.tab-panes > [data-tab] > .table-box:has(+ .pager) { flex: 1 0 auto; }
-.tab-panes > [data-tab] > .table-box > table { height: 100%; }
-.tab-panes > [data-tab] > .table-box > table > thead tr { height: 1px; }
 @media (min-width: 981px) {
   .st-side .panel:last-child { display: flex; flex-direction: column; }
   .st-side #leaders { flex: 1 0 auto; align-content: stretch; }
