@@ -1729,3 +1729,9 @@ td.pos { white-space: nowrap; }
 .ct-card .ct-none { width: 130px; font-size: 40px; justify-self: center; }
 .ct-card .ct-mini:not(.ct-none) { justify-self: stretch; }
 .ct-card-name { font-size: 16px; }
+
+/* season story in the side column */
+.home-side .story-wrap { padding: 0; }
+.home-side .story { min-height: 380px; padding: 20px 24px 22px; }
+.home-side .story-big { font-size: clamp(34px, 3vw, 46px); }
+.home-side .story-line { font-size: 16px; }
