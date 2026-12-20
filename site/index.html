@@ -31,7 +31,7 @@
   <div class="wrap top-row">
     <a class="brand" href="/">
       <span class="brand-name">PARC FERMÉ</span>
-      <span class="brand-jp" lang="ja">パルク・フェルメ</span>
+
     </a>
     <nav aria-label="Main">
       <a href="/standings">Standings</a>
@@ -88,19 +88,6 @@
     </div>
   </section>
 
-  <section class="wrap story-wrap" id="story" hidden aria-labelledby="story-title">
-    <h2 class="sr-only" id="story-title">Season wrapped</h2>
-    <div class="story" id="story-box" tabindex="0" aria-roledescription="slideshow">
-      <div class="story-bars" id="story-bars"></div>
-      <div class="story-stage" id="story-stage" aria-live="polite"></div>
-      <button type="button" class="story-tap story-prev" id="story-prev" aria-label="Previous"></button>
-      <button type="button" class="story-tap story-next" id="story-next" aria-label="Next"></button>
-      <div class="story-foot">
-        <button type="button" class="story-btn" id="story-save">Save image</button>
-      </div>
-    </div>
-  </section>
-
   <div class="wrap home-grid">
     <div class="home-main">
     <section id="standings" class="block">
@@ -135,12 +122,25 @@
     </div>
 
     <div class="home-side" data-stick>
+    <section class="block story-wrap" id="story" hidden aria-labelledby="story-title">
+      <h2 class="sr-only" id="story-title">Season wrapped</h2>
+      <div class="story" id="story-box" tabindex="0" aria-roledescription="slideshow">
+        <div class="story-bars" id="story-bars"></div>
+        <div class="story-stage" id="story-stage" aria-live="polite"></div>
+        <button type="button" class="story-tap story-prev" id="story-prev" aria-label="Previous"></button>
+        <button type="button" class="story-tap story-next" id="story-next" aria-label="Next"></button>
+        <div class="story-foot">
+          <button type="button" class="story-btn" id="story-save">Save image</button>
+        </div>
+      </div>
+    </section>
+
       <section id="last" class="block" hidden>
         <div class="block-head">
           <h2 id="last-title">Last race</h2>
         </div>
         <p class="label" id="last-note"></p>
-        <ol class="result-list" id="last-body"></ol>
+        <ol class="result-list" id="last-body" data-per="5"></ol>
         <div class="go-row" id="last-links"></div>
       </section>
 
@@ -195,8 +195,7 @@
           </div>
         </div>
         <div class="panel">
-          <h3 class="panel-title">On this day</h3>
-          <p class="panel-note" id="day-note"></p>
+          <h3 class="panel-title" id="day-title">On this day</h3>
           <ol class="tv-days" id="day-list"></ol>
         </div>
       </div>
@@ -208,7 +207,7 @@
 <footer>
   <div class="wrap foot-row">
     <span>An independent, non-commercial fan project. Not associated with Formula 1 companies or any team.</span>
-    <span id="updated">Data from Jolpica and OpenF1</span>
+    <span id="updated"></span>
   </div>
 </footer>
 

@@ -22,7 +22,7 @@
   <div class="wrap top-row">
     <a class="brand" href="/">
       <span class="brand-name">PARC FERMÉ</span>
-      <span class="brand-jp" lang="ja">パルク・フェルメ</span>
+
     </a>
     <nav aria-label="Main">
       <a href="/standings">Standings</a>
@@ -45,30 +45,31 @@
     <div class="go-row" id="c-actions"></div>
   </section>
   <section class="wrap block ct-top">
-    <div class="panel ct-shape-panel" id="c-shape-panel" hidden><div class="ct-shape" id="c-shape"></div><p class="panel-note" id="c-shape-note"></p></div>
+    <div class="panel ct-shape-panel" id="c-shape-panel" hidden><div class="ct-shape" id="c-shape"></div></div>
     <div class="ct-tiles" id="c-tiles" data-fill></div>
   </section>
-  <section class="wrap block">
-    <div class="panel" id="c-rank-panel">
+  <div class="wrap block tab-card" data-tabs>
+    <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Races here"></div></div>
+    <div class="tab-panes">
+    <section class="panel" data-tab="Every race here">
+      <h2 class="panel-title">Every race here</h2>
+      <div class="table-box"><table><thead><tr><th scope="col">Year</th><th scope="col">Winner</th><th scope="col" class="opt">Team</th><th scope="col" class="opt">Pole</th></tr></thead>
+      <tbody id="c-races" data-per="10"></tbody></table></div>
+    </section>
+    <section class="panel" id="c-rank-panel" data-tab="Most here">
       <div class="lap-top">
         <h2 class="panel-title">Most here</h2>
         <div class="seg" role="group" aria-label="Most here" id="c-seg"></div>
       </div>
       <ol class="rank-list ct-rank" id="c-rank" data-per="8"></ol>
+    </section>
     </div>
-  </section>
-  <section class="wrap block">
-    <div class="panel">
-      <h2 class="panel-title">Every race here</h2>
-      <div class="table-box"><table><thead><tr><th scope="col">Year</th><th scope="col">Winner</th><th scope="col" class="opt">Team</th><th scope="col" class="opt">Pole</th></tr></thead>
-      <tbody id="c-races" data-per="10"></tbody></table></div>
-    </div>
-  </section>
+  </div>
 </main>
 <footer>
   <div class="wrap foot-row">
     <span>An independent, non-commercial fan project. Not associated with Formula 1 companies or any team.</span>
-    <span id="updated">Data from Jolpica and OpenF1</span>
+    <span id="updated"></span>
   </div>
 </footer>
 

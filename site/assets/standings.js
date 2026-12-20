@@ -88,7 +88,10 @@
     if (w.rookie) cards.push(card('Best rookie', w.rookie.pos ? 'P' + w.rookie.pos : '–', who(w.rookie), ', ' + w.rookie.pts + ' points in a first season.'));
     if (w.oneTwos[0]) cards.push(card('One-twos', String(w.oneTwos[0].n), el('a', { href: '/teams/' + w.oneTwos[0].id }, w.oneTwos[0].name), ' finished first and second the most.'));
     if (w.dnfs[0]) cards.push(card('Toughest luck', String(w.dnfs[0].n), who(w.dnfs[0]), ' failed to finish the most races.'));
-    $('w-cards').replaceChildren(...cards);
+    // full rows only, a lone card on its own row looks unfinished
+    const cols = getComputedStyle($('w-cards')).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+    const keep = cards.length > cols ? cards.length - cards.length % cols : cards.length;
+    $('w-cards').replaceChildren(...cards.slice(0, keep));
   }
 
   // crews ranked on the middle stop, time stopped in the box
@@ -261,9 +264,8 @@
     ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });
     ends.forEach(e => svg.append(s('text', { x: W - R + 6, y: e.y + 4, class: 'end-label', fill: e.c }, e.text)));
     $('st-chart').replaceChildren(svg);
-    $('chart-note').textContent = rows.length
-      ? 'Running points, the line marks round ' + data.rounds[round - 1].round + '. Click rows in the table to add or remove.'
-      : 'Click rows in the table to draw their points.';
+    $('chart-note').textContent = rows.length ? '' : 'Pick rows in the table';
+    $('chart-note').hidden = !!rows.length;
   }
 
   function niceStep(max) {

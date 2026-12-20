@@ -476,8 +476,7 @@
     box.append(root);
     $('chart-note').replaceChildren(
       el('span', { class: 'key key-a' }), A.name + '   ',
-      el('span', { class: 'key key-b' }), B.name + '. Gold dots are titles.' +
-        (stage ? ' S1 is each driver\'s first season.' : ''));
+      el('span', { class: 'key key-b' }), B.name);
   }
 
   function against(ra, rb) {
@@ -523,17 +522,17 @@
 
     // an empty card hides and the other one takes the row
     const onlyMates = shared.length && mates.length === shared.length;
-    $('h2h-panel').hidden = !!onlyMates;
+    $('h2h-panel').hidden = !!onlyMates || !shared.length;
     $('mates-panel').hidden = !mates.length;
     if (!onlyMates) {
       fill('h2h', 'h2h-note', shared, 'They never started the same Grand Prix in this selection.',
-        t => t.n + (t.n === 1 ? ' race' : ' races') + ' together, ' + span2(shared) + '. A retirement counts as finishing behind.');
+        t => t.n + (t.n === 1 ? ' race' : ' races') + ' together, ' + span2(shared));
     }
     fill('mates', 'mates-note', mates,
       shared.length ? 'They raced each other but never for the same team here.' : 'Not teammates in this selection.',
       t => {
         const teams = [...new Set(mates.map(p => people.teams[p[0][2]] || p[0][2]))];
-        return t.n + (t.n === 1 ? ' race' : ' races') + ' at ' + teams.join(', ') + ', ' + span2(mates) + '.';
+        return t.n + (t.n === 1 ? ' race' : ' races') + ' at ' + teams.join(', ') + ', ' + span2(mates);
       });
     // the stats-won count is for the main boards only
     score = keep;

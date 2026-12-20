@@ -9,7 +9,7 @@
   PF.stamp();
   const nth = PF.nth;
   $('grid-title').textContent = 'The ' + g.year + ' grid';
-  $('grid-lede').textContent = g.teams.length * 2 + ' drivers, ' + g.teams.length + ' teams, in the order they finished ' + g.from + '.';
+  $('grid-lede').textContent = g.teams.length * 2 + ' drivers, ' + g.teams.length + ' teams';
   document.title = 'The ' + g.year + ' F1 grid: every team and driver · Parc Fermé';
   const pts = v => v == null ? '–' : (v % 1 ? v.toFixed(1) : String(v));
   const tag = d => d.change === 'full-time' ? el('span', { class: 'gr-tag' }, 'Full-time, stood in ' + d.races + ' times in ' + g.from)
