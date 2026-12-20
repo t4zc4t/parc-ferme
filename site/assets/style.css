@@ -819,7 +819,6 @@ select.field { cursor: pointer; }
 .search-kind { flex: none; font-size: 13px; color: var(--dim); }
 
 /* standings page */
-.st-block { padding-top: 8px; }
 .st-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .st-controls > .field { margin-left: auto; }
 .st-round { display: flex; align-items: center; gap: 14px; flex: 1 1 320px; max-width: 620px; }
