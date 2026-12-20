@@ -2,7 +2,7 @@
 
 Read this whole file before you touch the code, then the README. It applies to every change, small fixes too.
 
-Everything down to "This site" is the shared part. It's worded the same in every one of my site repos, so when a shared rule changes, change it in every repo's copy in the same go. The part from "This site" on belongs to this repo only: how changes go live here, the site's own decisions, a map of the code and what has broken before, and a dated log of my decisions.
+Everything down to "This project" is the shared part. It's worded the same in every one of my repos, sites, bots and extensions alike, so when a shared rule changes, change it in every repo's copy in the same go. A check in each repo compares this part with IGC HQ's copy and fails when they differ. The part from "This project" on belongs to this repo only: how changes go live here, its own decisions, a map of the code, what has broken before and a dated log of my decisions.
 
 ## When something breaks, or there are two ways to do it
 
@@ -10,12 +10,12 @@ Stop and ask me before going on. That covers a failing build, test or workflow, 
 
 ## Keeping this file current
 
-- When I set a new rule, criteria or logic, write it into this file in the same task, in plain words. A rule for this site goes under This site. A rule for every site goes into the shared part of every site repo's file, worded the same.
+- When I set a new rule, criteria or logic, write it into this file in the same task, in plain words. A rule for this repo goes under This project. A rule for every repo goes into the shared part of every repo's file, worded the same, starting with IGC HQ's copy.
 - When the code's layout changes (a new folder, data file, workflow, page or shared helper), update the site map in the same commit.
 - When something breaks and you find the cause, add a line under Watch out for, so it doesn't happen twice.
 - Every decision I make gets a dated line in the decisions log at the end of this file, with the reason in a few words. The Decisions list holds only what's true now, so change it too when a decision replaces an old one.
 - If anything you were told elsewhere disagrees with this file, ask me which one is right, then fix the wrong one.
-- Every new project starts with a copy of this shared part and its own This site section.
+- Every new project starts from the site-starter repo: this shared part, the rules check and an empty This project section.
 
 ## How changes go live
 
@@ -42,7 +42,7 @@ Stop and ask me before going on. That covers a failing build, test or workflow, 
 
 ## Page rules
 
-Check every page you changed against this list before showing it. When a page is edited, recheck the whole page, not only the part you edited.
+They cover everything a project shows: site pages, popups, settings pages, panels and bot embeds. Where a rule only makes sense for a website, like page height, it applies to the sites. Check every page you changed against this list before showing it. When a page is edited, recheck the whole page, not only the part you edited.
 
 Text
 - Titles, short labels, bare numbers and one-line notes only. No intro paragraphs, explaining subtitles or method notes on screen, those go in the README.
@@ -86,9 +86,9 @@ Security
 
 ## Suggest these first
 
-Some choices depend on the site. For these, tell me in a line or two what you plan and wait for my OK: theme, a global filter, where data and logos come from, hiding inactive items, live features and refresh speed, video, and extras like share images, spoiler-free mode, a season recap, add to calendar or RSS. Smart ideas are welcome too, pitch them at the start and wait for my OK.
+Some choices depend on the project. For these, tell me in a line or two what you plan and wait for my OK: theme, a global filter, where data and logos come from, hiding inactive items, live features and refresh speed, video, and extras like share images, spoiler-free mode, a season recap, add to calendar or RSS. Smart ideas are welcome too, pitch them at the start and wait for my OK.
 
-# This site
+# This project
 
 Parc Fermé is an all-in-one F1 site, live at parc-ferme.pages.dev.
 
