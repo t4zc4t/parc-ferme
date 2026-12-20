@@ -1,22 +1,43 @@
 # Before you change anything
 
-Read this whole file before you touch the code, then the README. It applies to every change, small fixes too. The part at the bottom is just for this site.
+Read this whole file before you touch the code, then the README. It applies to every change, small fixes too.
+
+Everything down to "This site" is the shared part. It's worded the same in every one of my site repos, so when a shared rule changes, change it in every repo's copy in the same go. The part from "This site" on belongs to this repo only: how changes go live here, the site's own decisions, a map of the code and what has broken before.
 
 ## When something breaks, or there are two ways to do it
 
 Stop and ask me before going on. That covers a failing build, test or workflow, an API or site that refuses requests, data that looks wrong, and any choice between two approaches. Don't work around it quietly and tell me afterwards.
 
+## Keeping this file current
+
+- When I set a new rule, criteria or logic, write it into this file in the same task, in plain words. A rule for this site goes under This site. A rule for every site goes into the shared part of every site repo's file, worded the same.
+- When the code's layout changes (a new folder, data file, workflow, page or shared helper), update the site map in the same commit.
+- When something breaks and you find the cause, add a line under Watch out for, so it doesn't happen twice.
+- If anything you were told elsewhere disagrees with this file, ask me which one is right, then fix the wrong one.
+- Every new project starts with a copy of this shared part and its own This site section.
+
 ## How changes go live
 
 - Build on a preview first (a branch preview or a local run), check every page you touched, and only then show me.
 - It goes live only when I say live.
-- Work goes on a descriptively named branch and into a PR, squash merged, branch deleted after. The data branch and the updater commit directly.
-- Open, edit and merge PRs from the GitHub website, not from scripts or the API. PR titles are short and descriptions one or two lines.
 - Commit messages are a few plain words starting with a capital letter, like "Add rankings page". No prefixes like feat: or fix:, no full stop, no body. A commit that only changes the look is "Minor UI patches".
 - Commits are authored as Foraxsys with the account's noreply address. No co-author lines, tool names, session links or generated-by footers anywhere: commits, PRs, code, comments or the built site.
 - Read the commit message and the diff back before every push.
 - Keep libraries, actions and runtimes on their latest versions and check for known vulnerabilities.
 - Images and charts carry no embedded generator metadata.
+
+## Keeping the code clean
+
+- Read the site map before adding anything. New code goes where its kind already lives, and a new file gets a plain, specific name, never something like utils2 or new.js.
+- Reuse what's there: the shared helpers, pager, tabs, pickers and data loaders. Don't write a second version of something that exists or copy a block to tweak it, extend the original.
+- One source for each piece of data and each rule. Where the same logic has to live in two places, the site map says so, and both change together.
+- After replacing or moving a block, check that every name it used is still defined and that nothing else relied on what was removed.
+- Take out dead code, unused files and debug output in the same change. No commented-out code left behind.
+- Comments are short and plain. Files and functions stay focused on one job.
+- A data job never replaces good data with less. A failed or partial fetch keeps the last good copy.
+- When a script, stylesheet or data file changes shape, change its version or cache key so a browser never mixes old and new copies.
+- Run the tests and a local preview before every push. A test that quietly skips counts as a failing one.
+- Secrets live only in the repo's secrets, never in code or committed files.
 
 ## Page rules
 
@@ -33,7 +54,7 @@ Layout
 - No blank space. Cards side by side are the same height and fill their row, a lone last card takes the full row, the footer stays at the bottom.
 - Cards stay a fixed size. Long lists page in place (‹ 1–8 of N ›), charts don't grow, no "Show all". Use one card with tabs or a switch instead of ragged grids or split pages.
 - Every page is about the same height at desktop width, roughly 1,500 to 1,850px. Fill a thin page with useful side cards or merge it with another, don't leave it short or stretch it long.
-- An empty chart or card drops out with one short line saying what's missing.
+- An empty chart or card drops out with one short line saying what's missing. A filter that leaves little data still fills the page, for example by showing every state together instead of a tab per state.
 - Nothing repeats on a page, matching text in a row wraps the same way, nothing overlaps at any width.
 - Cards show only what matters. Details already on an item's own page aren't repeated on its card.
 - A redesign is a proper rethink, never a patch.
@@ -42,21 +63,21 @@ Data
 - Accurate and consistent everywhere, no duplicates of one item, no stale states like a finished event still showing Live.
 - Everything updates by itself, and every fix has to hold for all items without me checking each one.
 - Show data on our own pages instead of linking out to other sites.
-- Don't show anything that doesn't work right now.
+- Don't show anything that doesn't work right now: no empty feature boxes, no video or live parts when nothing is live.
 
 Controls
-- Pickers and dropdowns are custom and good looking, with search and keyboard support, each item shown once and sensible defaults. Never the browser default.
+- Pickers and dropdowns are custom and good looking, with logos where they help, search and keyboard support, each item shown once and sensible defaults. Never the browser default.
 - No duplicate filters on a page.
 - Charts adapt to how much data there is and react to filters.
 - Rows and cards open their item on click.
-- Live parts move by themselves at a sensible speed.
+- Live parts move by themselves at a sensible speed, with controls where they help.
 - A loading animation only when a page really needs the time. Motion stays smooth.
 
 Look
 - Never generic or template looking.
 - The homepage is attractive and smart, not crowded or repetitive.
 - A polished footer with grouped page links.
-- Icons, logos and artwork are artistic and original. Show me a preview and get my OK before pushing any of them.
+- Icons, logos and artwork are artistic and original, never machine-made looking, and share images are rich, not bland. Show me a preview and get my OK before pushing any of them.
 
 Security
 - Strict security headers, right click and dev-tools shortcuts blocked, a console warning against pasting code.
@@ -64,18 +85,60 @@ Security
 
 ## Suggest these first
 
-Some choices depend on the site. For these, tell me in a line or two what you plan and wait for my OK: theme, a global filter, where data and logos come from, hiding inactive items, live features and refresh speed, video, and extras like share images.
+Some choices depend on the site. For these, tell me in a line or two what you plan and wait for my OK: theme, a global filter, where data and logos come from, hiding inactive items, live features and refresh speed, video, and extras like share images, spoiler-free mode, a season recap, add to calendar or RSS. Smart ideas are welcome too, pitch them at the start and wait for my OK.
 
-## This site
+# This site
 
 Parc Fermé is an all-in-one F1 site, live at parc-ferme.pages.dev.
+
+## How changes go live here
+
+- Work goes on a descriptively named branch and into a PR, squash merged, branch deleted after. Each branch gets its own preview at <branch>.parc-ferme.pages.dev.
+- main is protected and only takes PRs that pass the Cloudflare check. Open, edit and merge PRs from the GitHub website, not from scripts or the API. PR titles are short and descriptions one or two lines.
+- The data branch and the updater commit directly.
+- Never rebase or rewrite a commit in a way that changes its author or committer.
+
+## Decisions
 
 - Theme is the Dazai look, Port Mafia dark by default and Detective Agency light.
 - No team or fan bias. Every number on screen comes from the data, the method lives in the README.
 - Car rankings are pure engineering. Driver grades are race results and qualifying against the car, with no teammate comparison, and a race is only set aside for a reported outside cause like a failure, collision or flag. Ratings start from 2023, nothing before.
+- Grades use that weekend's car as the yardstick, the reason is in the README.
 - Pole goes to whoever starts P1 after grid penalties, from 2026 on.
-- Tyre, wet and pure pace columns sit beside the grade and never feed into it.
+- Tyre, wet and pure pace columns sit beside the grade and never feed into it. Reliability never feeds into the car order.
 - No race replays before 2026, no 3D car models.
 - Live timing only if it becomes free, it isn't now.
 - Stays on pages.dev, a custom domain comes later.
 - One Google sitemap check now and then, no indexing request loops.
+
+## Site map
+
+How it fits together: the site keeps its own copy of the data on the repo's data branch (archive/ for every finished season since 1950, written once, current/ for the season in progress, site/ for the files the pages read). The Update workflow fetches new results only when a session has just ended, rebuilds the site files, commits them to the data branch and asks Cloudflare for one build. Cloudflare runs pipeline/build.py, which never calls an API, it only copies the site files from the data branch and writes the race and driver pages, sitemap and RSS.
+
+The file by file list of pipeline/, site/, workflows and worker/ is in the README under Folders. Keep that list current when files come or go.
+
+Where things live
+- pipeline/: one job per file. api.py talks to Jolpica, store.py reads and writes the data branch, sitegen.py turns the store into page files, laptime.py and carscore.py are the rating model, ratings.py builds the car or driver page, pages.py writes the html during the build.
+- site/: one html file per page, with its own script in site/assets/ (drivers.js for drivers.html and so on). common.js, charts.js and theme.js are shared by every page, so a helper used by two pages goes there, not into both.
+- worker/timer.js: the Cloudflare Worker that starts the Update workflow every 10 minutes and fetches team radio for the Team radio workflow.
+- tests/: the pipeline tests, run on every PR.
+
+Workflows
+- Update data: started by the Worker every 10 minutes, hourly cron as a backup. Does nothing unless a session just ended or the daily check is due.
+- Team radio: daily, reads new races' radio through the Worker.
+- Monthly backup: saves Jolpica's dump as a release asset. Race data rebuilds the lap charts from it after.
+- Live check: every 3 hours, fails if a page or a deploy is broken.
+- Tests: on every PR and push to main.
+- Backfill archive: by hand only.
+
+Running it
+- python pipeline/update.py (PF_FORCE=1 fetches anyway), python pipeline/build.py, then any static server on site/.
+- PF_STORE points at a checkout of the data branch, ./store by default.
+- python -m unittest discover -s tests
+
+## Watch out for
+
+- The tests once skipped silently for weeks after 2026 was archived. Check they actually run, not just pass.
+- F1's radio server refuses GitHub's runners, so radio goes through the Worker relay.
+- OpenF1's free API closes from 30 minutes before a session until 30 minutes after it, leave it alone then.
+- The updater refuses an API answer with less data than the store already holds. Keep it that way.
