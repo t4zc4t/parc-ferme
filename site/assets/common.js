@@ -251,7 +251,7 @@ const PF = {
 })();
 
 // long lists turn pages in place instead of growing the page: the box keeps the
-// height of its first page, and the last card of a row stretches over any gap
+// height of its first page, and cards in a grid all keep the same width
 (function () {
   const { el } = PF;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -268,13 +268,13 @@ const PF = {
 
   function fill(list) {
     if (!('fill' in list.dataset)) return;
+    // cards keep one width: a short set fills its row, a long set leaves the last row short
     [...list.children].forEach(n => { n.style.gridColumn = ''; });
-    const shown = items(list).filter(n => !n.classList.contains('pg-off'));
+    list.style.gridTemplateColumns = '';
+    if ('per' in list.dataset) return;
+    const n = items(list).length;
     const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
-    // a card that already spans the row starts the count again
-    const wide = shown.map(n => n.classList.contains('leader-wide')).lastIndexOf(true);
-    const left = (shown.length - wide - 1) % cols;
-    if (cols > 1 && left) shown[shown.length - 1].style.gridColumn = 'span ' + (cols - left + 1);
+    if (n && cols > n) list.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
   }
 
   function show(list, at, step) {

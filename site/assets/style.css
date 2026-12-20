@@ -11,6 +11,7 @@
   --radius: 6px;
   --pad: 20px;        /* inside every card */
   --gap: 16px;        /* between cards */
+  --sec: 40px;        /* between sections */
   --cols: minmax(0, 1.5fr) minmax(320px, 1fr);   /* the two column pages share these */
   --pink: #E8475B;
   --blood: #C8283C;
@@ -84,8 +85,7 @@ nav a { padding: 8px 12px; border-radius: var(--radius); color: var(--soft); tra
 nav a:hover { color: var(--text); background: var(--panel-2); }
 
 /* sections */
-.block { padding-top: 24px; padding-bottom: 48px; }
-.block + .block { padding-top: 0; }
+.block { padding-top: 0; padding-bottom: var(--sec); }
 .block > .panel:last-child { margin-bottom: 0; }
 /* cards side by side are the same height */
 .split > .panel, .ct-cols > .panel, .ct-top > .panel { margin-bottom: 0; }
@@ -123,7 +123,7 @@ a.dlink:hover { color: var(--pink); }
 .delta.down { color: var(--pink); }
 
 /* page heads */
-.page-head { padding-top: 48px; padding-bottom: 8px; display: flex; flex-direction: column; gap: 12px; }
+.page-head { padding-top: 48px; padding-bottom: 32px; display: flex; flex-direction: column; gap: 12px; }
 .page-title { font-size: clamp(36px, 5.5vw, 56px); line-height: 1.05; }
 .lede { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.6; color: var(--soft); }
 .sort { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -133,7 +133,7 @@ a.dlink:hover { color: var(--pink); }
 .chip:focus-visible, .cell:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 /* drivers grid */
-.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap); }
 .dcard { position: relative; overflow: hidden; background: var(--panel); border: 1px solid var(--line-2); padding: 22px; display: flex; flex-direction: column; gap: 6px; min-height: 180px; transition: border-color .15s, transform .15s, box-shadow .15s; }
 .dcard:hover { border-color: var(--pink); transform: translateY(-2px); }
 .dcard-num { position: absolute; right: -6px; bottom: -22px; font-family: var(--display); font-size: 120px; line-height: 1; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--cyan) 22%, transparent); pointer-events: none; }
@@ -157,7 +157,7 @@ a.dlink:hover { color: var(--pink); }
 .dname-first { font-family: var(--body); font-size: clamp(22px, 3vw, 30px); font-weight: 500; color: var(--soft); }
 .dname-last { font-family: var(--display); font-size: clamp(48px, 8vw, 88px); line-height: 1; overflow-wrap: anywhere; }
 
-.tiles { display: grid; gap: 12px; margin-bottom: 16px; }
+.tiles { display: grid; gap: var(--gap); margin-bottom: var(--gap); }
 .tiles-3 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .tiles-6 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .tile { background: var(--panel); border: 1px solid var(--line-2); padding: 18px var(--pad); display: flex; flex-direction: column; gap: 4px; }
@@ -519,7 +519,7 @@ tr.champ td.pos { color: var(--amber); }
 .season-step:hover:not(:disabled) { color: var(--text); border-color: var(--soft); }
 .season-step:disabled { opacity: .35; cursor: default; }
 .season-sel { min-height: 44px; font-size: 16px; padding: 0 14px; }
-.race-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.race-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--gap); }
 .race-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 18px; min-height: 170px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); transition: border-color .15s, background .15s; }
 a.race-card:hover { border-color: var(--dim); background: var(--panel-2); }
 .race-card.is-soon { min-height: 0; background: transparent; border-style: dashed; color: var(--soft); }
@@ -537,7 +537,7 @@ a.race-card:hover { border-color: var(--dim); background: var(--panel-2); }
 .race-nav { display: flex; flex-wrap: wrap; gap: 10px; }
 .race-nav-link { font-size: 14px; color: var(--soft); border: 1px solid var(--line-2); padding: 10px 14px; background: var(--panel); }
 .race-nav-link:hover { color: var(--text); border-color: var(--soft); }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
 .fact { background: var(--panel); border: 1px solid var(--line-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .fact-k { font-size: 13px; color: var(--dim); }
 .fact-v { font-weight: 700; font-size: 15px; }
@@ -725,7 +725,7 @@ a.flip-race:hover { color: var(--text); text-decoration: underline; }
 .seg .chip.on { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 
 /* home: next race band */
-.next-band { display: grid; grid-template-columns: var(--cols); gap: 28px 40px; align-items: stretch; padding-top: 44px; padding-bottom: 48px; }
+.next-band { display: grid; grid-template-columns: var(--cols); gap: var(--sec); align-items: stretch; padding-top: 44px; padding-bottom: var(--sec); }
 .next-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .next-name { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; }
 .next-meta { margin: 0 0 10px; color: var(--soft); font-size: 16px; }
@@ -740,9 +740,9 @@ a.flip-race:hover { color: var(--text); text-decoration: underline; }
 .flag-next, .flag-live { border-radius: 4px; }
 
 /* home: standings + side column */
-.home-grid { display: grid; grid-template-columns: var(--cols); gap: 28px 40px; align-items: start; padding-bottom: 64px; }
+.home-grid { display: grid; grid-template-columns: var(--cols); gap: var(--sec); align-items: start; padding-bottom: var(--sec); }
 .home-grid > .block, .home-side > .block { padding: 0; }
-.home-side { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+.home-side, .home-main { display: flex; flex-direction: column; gap: var(--sec); min-width: 0; }
 .block-head + .label { margin-bottom: 14px; }
 .home-grid table { min-width: 0; }
 
@@ -991,7 +991,7 @@ code { font: 13px var(--mono); }
 .track-svg path { fill: none; stroke: var(--pink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
 /* circuits */
-.ct-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.ct-grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .ct-card { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto; column-gap: 14px; row-gap: 2px; align-content: start; padding: 16px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); color: var(--text); transition: border-color .15s, transform .15s; }
 .ct-card:hover { border-color: var(--pink); transform: translateY(-2px); }
 .ct-card[hidden] { display: none; }
@@ -1432,8 +1432,8 @@ nav a { padding: 8px 10px; }
 }
 
 /* trivia on the homepage */
-.home-trivia { padding-top: 0; padding-bottom: 64px; }
-.trivia-grid { display: grid; grid-template-columns: var(--cols); gap: 28px 40px; align-items: start; margin-top: 14px; }
+.home-trivia { padding-top: 0; padding-bottom: var(--sec); }
+.trivia-grid { display: grid; grid-template-columns: var(--cols); gap: var(--sec); align-items: stretch; margin-top: 14px; }
 .trivia-grid .panel { margin: 0; border-left: 3px solid var(--pink); }
 .trivia-grid .tv-quiz { padding: 26px 28px; }
 .trivia-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
@@ -1449,7 +1449,6 @@ nav a { padding: 8px 10px; }
   .tp-grid { grid-template-columns: 1fr; }
   .tp-half + .tp-half { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
-#season-block { padding-bottom: 24px; }
 @media (max-width: 640px) {
   .an-read-big { position: static; order: -1; font-size: 64px; margin-bottom: -4px; }
   .at-list li { grid-template-columns: 52px minmax(0, 1fr); }
@@ -1736,3 +1735,9 @@ td.pos { white-space: nowrap; }
 .home-side .story-big { font-size: clamp(34px, 3vw, 46px); }
 .home-side .story-line { font-size: 16px; }
 .tab-panes > .board-wrap { margin: 0; }
+
+/* trivia: both columns end on the same line */
+.trivia-grid .tv-quiz { display: flex; flex-direction: column; }
+.trivia-grid .tv-quiz > .go-row { margin-top: auto; padding-top: 16px; }
+.trivia-side > .panel:last-child { flex: 1; }
+.block > :last-child { margin-bottom: 0; }
