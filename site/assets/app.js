@@ -91,31 +91,7 @@
     const foot = document.querySelector('.clock-foot .text-link');
     foot.textContent = 'The ' + year + ' calendar';
     foot.href = '/races?y=' + year;
-    let w;
-    try { w = await PF.json('/data/wrapped/' + year + '.json'); } catch (e) { return; }
-    $('at-track').querySelector('.at-title').textContent = year + ' in numbers';
-    // the season wrapped story sits right below, no link to it here
-    $('at-link').hidden = true;
-    // one row a driver: the champion's name is already the heading
-    const rows = new Map();
-    [['Wins', w.wins], ['Poles', w.poles], ['Podiums', w.podiums]].forEach(([label, list]) => {
-      const who = list && list[0];
-      if (!who) return;
-      const key = champ && who.id === champ.id ? label : who.id;
-      const row = rows.get(key) || rows.set(key, { who, labels: [], ns: [] }).get(key);
-      row.labels.push(label);
-      row.ns.push(who.n);
-    });
-    $('at-list').classList.add('at-facts');
-    $('at-list').replaceChildren(...[...rows.values()].map(({ who, labels, ns }) => el('li', null,
-      el('span', { class: 'at-year' }, labels.map((l, i) => i ? l.toLowerCase() : l).join(', ')),
-      champ && who.id === champ.id ? el('span', null, 'Champion') : el('a', { href: PF.driverHref(who.id) }, who.name),
-      el('span', { class: 'at-team' }, ns.join(', ')))));
-    $('at-shape').hidden = true;
-    $('at-note').textContent = [w.winners ? w.winners + ' different winners' : null,
-      w.leadChanges != null ? w.leadChanges + (w.leadChanges === 1 ? ' change' : ' changes') + ' of leader' : null,
-      w.closest ? 'closest finish ' + w.closest.gap + 's' : null].filter(Boolean).join(', ');
-    $('at-track').hidden = false;
+    // the season story below has the numbers, the track panel stays hidden
   }
 
   // next season announced but not raced yet: count down to the first car on track
