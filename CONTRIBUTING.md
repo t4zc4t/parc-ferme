@@ -2,7 +2,7 @@
 
 Read this whole file before you touch the code, then the README. It applies to every change, small fixes too.
 
-Everything down to "This site" is the shared part. It's worded the same in every one of my site repos, so when a shared rule changes, change it in every repo's copy in the same go. The part from "This site" on belongs to this repo only: how changes go live here, the site's own decisions, a map of the code and what has broken before.
+Everything down to "This site" is the shared part. It's worded the same in every one of my site repos, so when a shared rule changes, change it in every repo's copy in the same go. The part from "This site" on belongs to this repo only: how changes go live here, the site's own decisions, a map of the code and what has broken before, and a dated log of my decisions.
 
 ## When something breaks, or there are two ways to do it
 
@@ -13,6 +13,7 @@ Stop and ask me before going on. That covers a failing build, test or workflow, 
 - When I set a new rule, criteria or logic, write it into this file in the same task, in plain words. A rule for this site goes under This site. A rule for every site goes into the shared part of every site repo's file, worded the same.
 - When the code's layout changes (a new folder, data file, workflow, page or shared helper), update the site map in the same commit.
 - When something breaks and you find the cause, add a line under Watch out for, so it doesn't happen twice.
+- Every decision I make gets a dated line in the decisions log at the end of this file, with the reason in a few words. The Decisions list holds only what's true now, so change it too when a decision replaces an old one.
 - If anything you were told elsewhere disagrees with this file, ask me which one is right, then fix the wrong one.
 - Every new project starts with a copy of this shared part and its own This site section.
 
@@ -142,3 +143,16 @@ Running it
 - F1's radio server refuses GitHub's runners, so radio goes through the Worker relay.
 - OpenF1's free API closes from 30 minutes before a session until 30 minutes after it, leave it alone then.
 - The updater refuses an API answer with less data than the store already holds. Keep it that way.
+
+## Decisions log
+
+- 2026-10-18: Branch and PR workflow for features and fixes, the data branch and updater commit directly.
+- 2026-11-29: Stays on pages.dev until it gets traffic.
+- 2026-12-01: No ratings before 2023, the data is too biased. One mathematical model instead of patches.
+- 2026-12-02: Team radio goes through a Cloudflare Worker relay, F1's server refuses GitHub's runners.
+- 2026-12-05: No long explanations on pages, the logic lives in the README.
+- 2026-12-06: Dropped the 3D car model, it wouldn't look like the real cars. No replays before 2026.
+- 2026-12-07: Pole goes to whoever starts P1 after grid penalties, from 2026 on.
+- 2026-12-13: Driver grades never compare against the teammate. A race is only set aside for a reported outside cause.
+- 2026-12-15: Pure pace sits beside the grade and never feeds into it. Grades use that weekend's car, the most reliable yardstick.
+- 2026-12-20: Even the contributing guide goes in through a PR, main stays protected.
