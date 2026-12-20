@@ -1021,7 +1021,7 @@ code { font: 13px var(--mono); }
 .rank-list a:hover { color: var(--pink); }
 
 /* teams */
-.tm-chart svg { width: 100%; height: auto; max-height: 220px; display: block; }
+.tm-chart svg { width: 100%; height: auto; max-height: 400px; display: block; }
 .tm-bar { fill: var(--line-2); }
 .tm-top { fill: var(--cyan); }
 .tm-win { fill: var(--pink); }
@@ -1740,3 +1740,4 @@ td.pos { white-space: nowrap; }
 .trivia-grid .tv-quiz > .go-row { margin-top: auto; padding-top: 16px; }
 .trivia-side > .panel:last-child { flex: 1; }
 .block > :last-child { margin-bottom: 0; }
+.page-head > .go-row { margin-top: 0; }

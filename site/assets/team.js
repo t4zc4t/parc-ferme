@@ -20,7 +20,7 @@
     tile('Constructors\' titles', t.titles.length), tile('Drivers\' titles', t.driverTitles.length));
   // a bar per season, taller for a better finish, wins as a pink cap
   const seasons = t.seasons;
-  const W = Math.max(320, $('t-chart').clientWidth || seasons.length * 14), H = 150;
+  const W = Math.max(320, $('t-chart').clientWidth || seasons.length * 14), H = 360;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H + 18}`);
