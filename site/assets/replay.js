@@ -301,7 +301,7 @@ PF.replay = async function (race, { year, round, byId, chart, sprint, early }) {
   function size() {
     const wrap = canvas.parentElement;
     W = wrap.clientWidth;
-    H = Math.max(260, Math.min(560, W * 0.68));
+    H = Math.max(260, Math.min(480, W * 0.6));
     const dpr = window.devicePixelRatio || 1;
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.height = H + 'px';
@@ -551,9 +551,9 @@ PF.replay = async function (race, { year, round, byId, chart, sprint, early }) {
       row.classList.toggle('tw-hidden', hidden.has(id));
       row.style.setProperty('--ring', ringOf(id) || 'transparent');
       // a smooth slide when places change
-      row.style.transform = 'translateY(' + (i * 30) + 'px)';
+      row.style.transform = 'translateY(' + (i * 24) + 'px)';
     });
-    tower.style.height = ids.length * 30 + 'px';
+    tower.style.height = ids.length * 24 + 'px';
   }
 
   // ---- what just happened: pit stops, lead changes, retirements, the flag ----

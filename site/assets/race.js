@@ -307,14 +307,7 @@
       return n;
     };
 
-    const NOTES = {
-      pos: 'Pick up to three drivers. Rings are pit stops, shading is a safety car or red flag.',
-      gap: 'Seconds behind the leader at the end of each lap. The dips are pit stops.',
-      time: 'Every lap\'s time, faster is higher. Pit and safety car laps run off the bottom.',
-    };
-
     function draw() {
-      $('lap-note').textContent = NOTES[view];
       chips();
       const picked = slots.filter(Boolean);
       const box = $('lap-chart');
@@ -523,7 +516,7 @@
     // the time stopped in the box where it's published (2024 on), the pit lane otherwise
     const still = race.stationary && race.stationary.length;
     const f = race.fastestStop;
-    $('pit-note').textContent = (f ? 'Official fastest first, then ' : '') + (still ? (f ? 'time' : 'Time') + ' stopped in the box, to a tenth.' : (f ? 'time' : 'Time') + ' in the pit lane, entry to exit.');
+    void (f ? 'Official fastest first, then ' : '') + (still ? (f ? 'time' : 'Time') + ' stopped in the box, to a tenth.' : (f ? 'time' : 'Time') + ' in the pit lane, entry to exit.');
     const ok = still ? race.stationary.map(([id, lap, , s]) => [id, lap, 0, s * 1000])
       : race.pits.filter(p => p[3] && p[3] < 60000).sort((a, b) => a[3] - b[3]).slice(0, 6);
     const official = f ? [el('li', { class: 'pit' },

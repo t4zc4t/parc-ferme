@@ -650,7 +650,7 @@ a.flip-race:hover { color: var(--text); text-decoration: underline; }
 .replay-flag { font-size: 12px; font-weight: 700; padding: 6px 10px; color: var(--ink); background: var(--amber); }
 .replay-flag.flag-red { background: #e5484d; color: #fff; }
 .tower { position: relative; list-style: none; margin: 0; padding: 0; }
-.tw-row { position: absolute; left: 0; right: 0; top: 0; height: 28px; display: grid; grid-template-columns: 30px 8px 40px 1fr auto; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel-2); border: 1px solid transparent; cursor: pointer; transition: transform .45s ease; }
+.tw-row { position: absolute; left: 0; right: 0; top: 0; height: 22px; display: grid; grid-template-columns: 30px 8px 40px 1fr auto; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel-2); border: 1px solid transparent; cursor: pointer; transition: transform .45s ease; }
 .tw-row:hover, .tw-row:focus-visible { border-color: var(--line-2); outline: none; }
 .tw-row.tw-follow { border-color: var(--text); background: #221f3a; }
 .tw-row.tw-out { opacity: .65; }
@@ -1108,7 +1108,6 @@ code { font: 13px var(--mono); }
 .replay-which a.on { color: var(--text); background: var(--panel-2); border-color: var(--text); font-weight: 700; }
 .replay-view { display: none; }
 .follow-btn.on { color: var(--ink); background: var(--cyan); border-color: var(--cyan); }
-.battles { margin-top: 20px; }
 .battle-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .battle { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius); color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s; }
 .battle:hover, .battle:focus-visible { border-color: var(--pink); }

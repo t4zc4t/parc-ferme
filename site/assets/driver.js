@@ -285,7 +285,7 @@
     const pts = seasons.filter(s => Number.isFinite(+s.pos));
     const box = $('chart');
     if (pts.length < 2) {
-      box.hidden = true;
+      $('chart-panel').hidden = true;
       return;
     }
     const NS = 'http://www.w3.org/2000/svg';
