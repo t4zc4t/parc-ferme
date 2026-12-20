@@ -1733,3 +1733,7 @@ td.pos { white-space: nowrap; }
 .trivia-side > .panel:last-child { flex: 1; }
 .block > :last-child { margin-bottom: 0; }
 .page-head > .go-row { margin-top: 0; }
+/* countdown card fills the side when it stands alone, so the band has no empty corner */
+@media (min-width: 981px) {
+  .next-side:not(:has(> .at-track:not([hidden]))) > .clock-wrap { flex: 1; justify-content: space-between; }
+}
