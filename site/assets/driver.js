@@ -138,9 +138,7 @@
       $('title-panel').append(el('div', { class: 'tp-grid' },
         half('', state, word, state === 'out' || state === 'champ' ? '' : label, 'title chance', rest(t.note, word)),
         half('', top3State, top3Word, top3State === 'out' || top3State === 'champ' ? '' : PF.top3(t), 'top 3 chance', rest(t.top3Note, top3Word))),
-        over ? null : el('p', { class: 'fine' }, state === 'out'
-          ? 'Even winning every remaining race wouldn\'t win the title, the maximum is ' + t.maxPoints + ' points.'
-          : 'The most they can finish on is ' + t.maxPoints + ' points.'));
+        over ? null : el('p', { class: 'fine' }, 'Most possible: ' + t.maxPoints + ' points'));
     }
 
     // teammate battle
@@ -287,7 +285,7 @@
     const pts = seasons.filter(s => Number.isFinite(+s.pos));
     const box = $('chart');
     if (pts.length < 2) {
-      box.append(el('p', { class: 'panel-note' }, 'The chart appears once there are two seasons to compare.'));
+      box.hidden = true;
       return;
     }
     const NS = 'http://www.w3.org/2000/svg';

@@ -279,9 +279,14 @@ const PF = {
 
   function show(list, at, step) {
     // items spread evenly over the pages, so none repeats and no page is half empty
-    const s = list._pg, all = items(list), pages = Math.ceil(all.length / s.per);
-    const base = Math.floor(all.length / pages), extra = all.length % pages;
-    const from = at * base + Math.min(at, extra), size = base + (at < extra ? 1 : 0);
+    const s = list._pg, all = items(list);
+    // card grids page by whole rows, so only the very last row can come up short
+    const cols = 'fill' in list.dataset ? getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length : 1;
+    const unit = cols > 1 && s.per >= cols ? cols : 1;
+    const rows = Math.ceil(all.length / unit), per = Math.max(1, Math.floor(s.per / unit)), pages = Math.ceil(rows / per);
+    at = Math.max(0, Math.min(at, pages - 1));
+    const base = Math.floor(rows / pages), extra = rows % pages;
+    const from = (at * base + Math.min(at, extra)) * unit, size = Math.min((base + (at < extra ? 1 : 0)) * unit, all.length - from);
     all.forEach((n, i) => {
       const on = i >= from && i < from + size;
       n.classList.toggle('pg-off', !on);
