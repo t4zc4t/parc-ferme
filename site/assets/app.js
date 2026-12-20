@@ -82,7 +82,6 @@
       el('span', { class: 'ns-label' }, label), el('span', { class: 'ns-val' }, who), el('span', { class: 'ns-time mono' }, value));
     $('next-sessions').setAttribute('aria-label', 'How the ' + year + ' season finished');
     $('next-sessions').replaceChildren(
-      ...top.slice(1, 3).map((d, i) => row(i ? 'Third' : 'Runner-up', driverLink(d.id, d.driver), d.points + ' pts')),
       ...(teams[0] ? [row('Constructors', el('a', { href: '/teams/' + teams[0].id }, teams[0].team), teams[0].points + ' pts')] : []),
       row('Every race', el('a', { href: '/races' }, 'Results and replays'), schedule.rounds.length + ' races'));
     $('clock').hidden = true;
