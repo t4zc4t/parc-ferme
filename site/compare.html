@@ -92,33 +92,34 @@
     <div class="vs-head" id="vs-head"></div>
     <div class="tally" id="tally"></div>
 
-    <div class="board-wrap">
-      <h2 class="board-title"><span>Totals</span></h2>
+    <div class="tab-card" data-tabs>
+      <div class="block-head"><div class="seg tab-seg" role="group" aria-label="Numbers"></div></div>
+      <div class="tab-panes">
+    <section class="board-wrap" data-tab="Totals">
       <div class="board" id="totals"></div>
-      <h2 class="board-title"><span>Per race</span></h2>
+    </section>
+    <section class="board-wrap" data-tab="Per race">
       <div class="board" id="rates"></div>
-    </div>
-
-    <div class="panel chart-panel">
+    </section>
+    <section class="panel chart-panel" data-tab="Championship finish">
       <h2 class="panel-title">Championship finish by season</h2>
       <p class="panel-note" id="chart-note"></p>
       <div class="chart" id="seasons-chart"></div>
+    </section>
+    <section class="panel" id="h2h-panel" data-tab="Racing each other">
+      <h2 class="panel-title">Racing each other</h2>
+      <p class="panel-note" id="h2h-note"></p>
+      <div class="board board-sm" id="h2h"></div>
+    </section>
+    <section class="panel" id="mates-panel" data-tab="As teammates">
+      <h2 class="panel-title">As teammates</h2>
+      <p class="panel-note" id="mates-note"></p>
+      <div class="board board-sm" id="mates"></div>
+    </section>
+      </div>
     </div>
 
-    <div class="split">
-      <div class="panel" id="h2h-panel">
-        <h2 class="panel-title">Racing each other</h2>
-        <p class="panel-note" id="h2h-note"></p>
-        <div class="board board-sm" id="h2h"></div>
-      </div>
-      <div class="panel" id="mates-panel">
-        <h2 class="panel-title">As teammates</h2>
-        <p class="panel-note" id="mates-note"></p>
-        <div class="board board-sm" id="mates"></div>
-      </div>
-    </div>
-
-    <p class="fine">"Today's system" scores every finish 25, 18, 15 and so on. <a class="text-link" href="https://github.com/t4zc4t/parc-ferme#how-some-numbers-are-counted" rel="noopener">How it's counted</a></p>
+    <p class="fine"><a class="text-link" href="https://github.com/t4zc4t/parc-ferme#how-some-numbers-are-counted" rel="noopener">How it's counted</a></p>
   </section>
 </main>
 
