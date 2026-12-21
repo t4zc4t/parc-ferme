@@ -40,7 +40,7 @@ jobs:
       - name: Read new team radio
         env:
           PF_STORE: store
-          RADIO_RELAY: https://parc-ferme-timer.nyxaroth-vt.workers.dev
+          RADIO_RELAY: ${{ secrets.RADIO_RELAY }}
           CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
         run: |
           git -C store config user.name Foraxsys

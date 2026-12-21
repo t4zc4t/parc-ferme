@@ -140,7 +140,7 @@ Running it
 ## Watch out for
 
 - The tests once skipped silently for weeks after 2026 was archived. Check they actually run, not just pass.
-- F1's radio server refuses GitHub's runners, so radio goes through the Worker relay.
+- F1's radio server refuses GitHub's runners, so radio goes through the Worker relay. The relay's address is the repo secret RADIO_RELAY, never write it in a file.
 - OpenF1's free API closes from 30 minutes before a session until 30 minutes after it, leave it alone then.
 - The updater refuses an API answer with less data than the store already holds. Keep it that way.
 
@@ -157,3 +157,4 @@ Running it
 - 2026-12-15: Pure pace sits beside the grade and never feeds into it. Grades use that weekend's car, the most reliable yardstick.
 - 2026-12-20: Even the contributing guide goes in through a PR, main stays protected.
 - 2026-12-21: The shared rules' master copy moved to site-starter, which is public, so no repo names another project.
+- 2026-12-22: The radio relay's address moved into a repo secret.
